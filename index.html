@@ -1647,7 +1647,7 @@ function questionEditor(R, x, done) {
     ${uploadField('e_img', 'Gambar pendukung', x.image_url)}
     <div class="card flat" style="background:#fbfbff"><div class="row between"><h3 style="margin:0" id="e_tt"></h3><div id="e_modebox"></div></div><div id="e_body" style="margin-top:10px"></div></div>
     <div class="field" style="margin-top:14px"><div class="row between" style="margin-bottom:6px"><label class="f" style="margin:0">Pembahasan</label>
-      ${isNew ? '<span class="tiny muted">✨ Pembahasan AI tersedia setelah soal disimpan</span>' : `<span class="row" style="gap:6px"><select class="input" id="e_aimode" style="width:auto;padding:4px 8px;font-size:12px"><option value="fast">Cepat</option><option value="careful">Teliti</option></select><label class="check tiny" style="margin:0"><input type="checkbox" id="e_aiver" checked> Cek kunci</label><button type="button" class="btn sm ai-btn" id="e_ai">✨ Buat dengan AI</button></span>`}</div>
+      ${isNew ? '<span class="tiny muted">✨ Pembahasan AI tersedia setelah soal disimpan</span>' : `<span class="row" style="gap:6px"><select class="input" id="e_aimode" style="width:auto;padding:4px 8px;font-size:12px"><option value="fast">Cepat</option><option value="careful">Teliti</option></select><button type="button" class="btn sm ai-btn" id="e_ai">✨ Buat dengan AI</button></span>`}</div>
       <textarea class="input" id="e_exp" rows="${x.explanation && x.explanation.length > 200 ? 8 : 3}">${esc(x.explanation || '')}</textarea><div id="e_aimsg"></div></div>
     <label class="check"><input type="checkbox" id="e_act" ${x.is_active !== false ? 'checked' : ''}> Soal aktif (bisa dipakai di paket)</label>`,
     footer: `<button class="btn ghost" data-c>Batal</button><button class="btn ghost" id="e_prev">Pratinjau</button><button class="btn" id="e_save">Simpan soal</button>` });
@@ -1726,9 +1726,9 @@ function questionEditor(R, x, done) {
   const aiBtn = $('#e_ai', el);
   if (aiBtn) aiBtn.onclick = async () => {
     const box = $('#e_aimsg', el);
-    box.innerHTML = '<div class="small muted" style="margin-top:6px">⏳ AI sedang mengerjakan & menyusun pembahasan… (±10–30 detik). AI memakai versi soal yang <b>sudah tersimpan</b>.</div>';
+    box.innerHTML = '<div class="small muted" style="margin-top:6px">⏳ AI sedang menyusun pembahasan sesuai kunci… (±10–30 detik). AI memakai versi soal yang <b>sudah tersimpan</b>.</div>';
     try {
-      const r = await busy(aiBtn, () => aiExplain(x.id, { mode: $('#e_aimode', el).value, verify: $('#e_aiver', el).checked }));
+      const r = await busy(aiBtn, () => aiExplain(x.id, { mode: $('#e_aimode', el).value }));
       $('#e_exp', el).value = r.draft; $('#e_exp', el).rows = 14; usedAI = true;
       box.innerHTML = aiStatusHTML(r, x) + '<div class="tiny muted" style="margin-top:4px">Periksa & ubah bila perlu, lalu tekan <b>Simpan soal</b>. Pembahasan lama tersimpan sebagai cadangan.</div>';
     } catch (e) { box.innerHTML = `<div class="alert bad small" style="margin-top:6px">${esc(e.message)}</div>`; }
@@ -1751,8 +1751,8 @@ function questionEditor(R, x, done) {
 /* =========================================================
    PEMBAHASAN AI (Gemini lewat Edge Function "pembahasan-ai")
    ========================================================= */
-async function aiExplain(question_id, { mode = 'fast', verify = true } = {}) {
-  const { data, error } = await sb.functions.invoke('pembahasan-ai', { body: { question_id, mode, verify } });
+async function aiExplain(question_id, { mode = 'fast' } = {}) {
+  const { data, error } = await sb.functions.invoke('pembahasan-ai', { body: { question_id, mode } });
   if (error) {
     let msg = error.message || 'Gagal menghubungi layanan AI';
     try { const j = await error.context?.json?.(); if (j?.error) msg = j.error; } catch (e) { }
@@ -1775,21 +1775,18 @@ function aiStatusHTML(r, x) {
   const t = x.question_type;
   const img = r.has_image ? ' <span class="pill warn" title="Soal memuat gambar; AI lebih mudah salah membaca gambar">🖼 periksa teliti</span>' : '';
   if (r.status === 'error') return `<div class="alert bad small" style="margin-top:6px">❌ ${esc(r.note || 'Gagal')}</div>`;
-  if (r.key_match === false || r.status === 'mismatch') return `<div class="alert warn small" style="margin-top:6px">⚠️ <b>Kunci perlu dicek.</b> Kunci: <b>${esc(keyText(t, r.key_answer ?? x.answer_key))}</b> · Hasil AI: <b>${esc(keyText(t, r.ai_answer))}</b>${r.note ? `<div class="tiny" style="margin-top:4px">Alasan AI: ${esc(r.note)}</div>` : ''}${img}</div>`;
-  if (r.key_match === true) return `<div class="alert ok small" style="margin-top:6px">✅ Kunci terverifikasi (AI mengerjakan sendiri dan hasilnya sama: <b>${esc(keyText(t, r.ai_answer))}</b>)${img}</div>`;
-  return `<div class="small muted" style="margin-top:6px">ℹ️ Dibuat tanpa cek kunci.${img}</div>`;
+  return `<div class="small muted" style="margin-top:6px">🔑 Pembahasan mengikuti kunci Bank Soal: <b>${esc(keyText(t, x.answer_key ?? r.key_answer))}</b>${img}</div>`;
 }
-async function aiPendingCount(L) { try { const { count } = await sb.from('question_ai').select('question_id', { count: 'exact', head: true }).eq('education_level', L).in('status', ['draft', 'mismatch']); return count || 0; } catch (e) { return 0; } }
+async function aiPendingCount(L) { try { const { count } = await sb.from('question_ai').select('question_id', { count: 'exact', head: true }).eq('education_level', L).eq('status', 'draft'); return count || 0; } catch (e) { return 0; } }
 
 /* Proses massal */
 function aiBulk(R, L, filters, done) {
   const m = modal({ title: '✨ Buat pembahasan AI (massal)', body: `
-    <div class="alert info small" style="margin-top:0">AI (Google Gemini gratis) mengerjakan setiap soal, mencocokkan dengan kunci, lalu menulis pembahasan langkah demi langkah. Soal yang diproses mengikuti <b>filter Bank Soal saat ini</b>. Biarkan tab ini tetap terbuka selama proses.</div>
+    <div class="alert info small" style="margin-top:0">AI (Google Gemini gratis) menulis pembahasan langkah demi langkah yang <b>mengikuti kunci di Bank Soal</b> (kunci tidak dinilai atau diubah). Soal yang diproses mengikuti <b>filter Bank Soal saat ini</b>. Biarkan tab ini tetap terbuka selama proses.</div>
     <div class="field"><label class="f">Soal yang diproses</label>
       <label class="check"><input type="checkbox" id="ab_short" checked> Hanya soal yang pembahasannya kosong atau pendek (&lt; 200 huruf)</label>
       <label class="check"><input type="checkbox" id="ab_skip" checked> Lewati soal yang sudah punya draf/pembahasan AI (untuk melanjutkan proses)</label></div>
-    <div class="grid g2"><div class="field"><label class="f">Mode AI</label><select class="input" id="ab_mode"><option value="fast">Cepat — kuota besar (±250 soal/hari)</option><option value="careful">Teliti — model terpintar, kuota kecil</option></select></div>
-      <div class="field"><label class="f">Cek kunci jawaban</label><label class="check"><input type="checkbox" id="ab_ver" checked> AI mengerjakan dulu tanpa kunci (disarankan)</label></div></div>
+    <div class="field"><label class="f">Mode AI</label><select class="input" id="ab_mode"><option value="fast">Cepat — kuota besar (±500 soal/hari)</option><option value="careful">Teliti — model terpintar, kuota kecil</option></select></div>
     <div class="field"><label class="f">Setelah dibuat</label>
       <label class="check"><input type="radio" name="ab_save" value="review" checked> <b>A. Tinjau dulu</b> — masuk daftar tinjauan, disetujui manual (disarankan)</label>
       <label class="check"><input type="radio" name="ab_save" value="direct"> <b>B. Langsung simpan</b> — pembahasan yang kuncinya ✅ terverifikasi langsung dipakai; yang ⚠️ tetap masuk tinjauan</label></div>
@@ -1804,20 +1801,20 @@ function aiBulk(R, L, filters, done) {
       const all = []; for (let f = 0; ; f += 1000) { const rows = await q(filters(sb.from('questions').select('id,explanation,question_text')).order('created_at').range(f, f + 999)); all.push(...rows); if (rows.length < 1000) break; }
       const done_ = new Set(); if ($('#ab_skip', el).checked) { for (let i = 0; i < all.length; i += 200) (await q(sb.from('question_ai').select('question_id,status').in('question_id', all.slice(i, i + 200).map(x => x.id)))).forEach(r => { if (r.status !== 'error') done_.add(r.question_id); }); }
       list = all.filter(x => (!$('#ab_short', el).checked || String(x.explanation || '').trim().length < 200) && !done_.has(x.id));
-      const per = ($('#ab_mode', el).value === 'careful' ? 13 : 4.5) * ($('#ab_ver', el).checked ? 2 : 1);
+      const per = ($('#ab_mode', el).value === 'careful' ? 13 : 4.5);
       $('#ab_info', el).innerHTML = `<b>${list.length} soal</b> akan diproses (dari ${all.length} soal pada filter). Perkiraan waktu ±${Math.max(1, Math.round(list.length * per / 60))} menit.`;
     } catch (e) { $('#ab_info', el).innerHTML = `<span class="text-bad">${esc(errMsg(e))}</span>`; }
   };
-  ['#ab_short', '#ab_skip', '#ab_mode', '#ab_ver'].forEach(s => $(s, el).onchange = count); count();
+  ['#ab_short', '#ab_skip', '#ab_mode'].forEach(s => $(s, el).onchange = count); count();
   $('#ab_go', el).onclick = async () => {
     if (running) { stop = true; return; }
     if (!list.length) return toast('Tidak ada soal yang perlu diproses.');
-    const mode = $('#ab_mode', el).value, verify = $('#ab_ver', el).checked, direct = el.querySelector('[name=ab_save]:checked').value === 'direct';
-    const minGap = (mode === 'careful' ? 13000 : 4500) * (verify ? 2 : 1);
+    const mode = $('#ab_mode', el).value, direct = el.querySelector('[name=ab_save]:checked').value === 'direct';
+    const minGap = mode === 'careful' ? 13000 : 4500;
     running = true; stop = false; const go = $('#ab_go', el); go.textContent = '⏹ Hentikan'; go.classList.add('danger');
     $$('input,select', el).forEach(i => { if (!i.closest('#ab_run')) i.disabled = true; });
-    const st = { ok: 0, mm: 0, err: 0, saved: 0 }; const log = [];
-    const draw = (i, cur) => { $('#ab_run', el).innerHTML = `<div style="margin-top:12px"><div class="row between small"><b>${i}/${list.length} soal</b><span>✅ ${st.ok} · ⚠️ ${st.mm} kunci perlu dicek · ❌ ${st.err}${direct ? ` · 💾 ${st.saved} langsung disimpan` : ''}</span></div>
+    const st = { ok: 0, err: 0, saved: 0 }; const log = [];
+    const draw = (i, cur) => { $('#ab_run', el).innerHTML = `<div style="margin-top:12px"><div class="row between small"><b>${i}/${list.length} soal</b><span>✅ ${st.ok} · ❌ ${st.err}${direct ? ` · 💾 ${st.saved} langsung disimpan` : ''}</span></div>
       <div class="bar" style="margin-top:6px"><i style="width:${Math.round(i / list.length * 100)}%"></i></div>${cur ? `<div class="tiny muted" style="margin-top:6px">Sedang: ${esc(cur)}</div>` : ''}
       ${log.length ? `<div style="max-height:160px;overflow:auto;margin-top:8px">${log.slice(-40).reverse().map(l => `<div class="tiny">${l}</div>`).join('')}</div>` : ''}</div>`; };
     let stopReason = '';
@@ -1825,9 +1822,8 @@ function aiBulk(R, L, filters, done) {
       const x = list[i], t0 = Date.now(), title = x.question_text.replace(/\s+/g, ' ').slice(0, 70);
       draw(i, title);
       try {
-        const r = await aiExplain(x.id, { mode, verify });
-        if (r.status === 'mismatch') { st.mm++; log.push(`⚠️ ${esc(title)} — kunci perlu dicek`); }
-        else {
+        const r = await aiExplain(x.id, { mode });
+        {
           st.ok++;
           if (direct) { await q(sb.from('questions').update({ explanation: r.draft }).eq('id', x.id)); await q(sb.from('question_ai').update({ status: 'approved', approved_at: new Date().toISOString() }).eq('question_id', x.id)); st.saved++; }
           log.push(`✅ ${esc(title)}`);
@@ -1857,15 +1853,14 @@ async function aiReview(R, L, done) {
     mb.innerHTML = loadingHTML();
     try {
       const cnt = async s => { const { count } = await sb.from('question_ai').select('question_id', { count: 'exact', head: true }).eq('education_level', L).eq('status', s); return count || 0; };
-      const [nd, nm, ne, na] = await Promise.all(['draft', 'mismatch', 'error', 'approved'].map(cnt));
+      const [nd, ne, na] = await Promise.all(['draft', 'error', 'approved'].map(cnt));
       const { data: rows, count } = await sb.from('question_ai').select('*', { count: 'exact' }).eq('education_level', L).eq('status', tab).order('created_at', { ascending: tab === 'approved' ? false : true }).range(page * SIZE, page * SIZE + SIZE - 1);
       const ids = (rows || []).map(r => r.question_id);
       const qs = ids.length ? await q(sb.from('questions').select('*').in('id', ids)) : [], Q = Object.fromEntries(qs.map(x => [x.id, x]));
       const stIds = [...new Set(qs.map(x => x.stimulus_id).filter(Boolean))], ST = stIds.length ? Object.fromEntries((await q(sb.from('stimuli').select('*').in('id', stIds))).map(s => [s.id, s])) : {};
-      const tabs = [['draft', `Perlu ditinjau (${nd})`], ['mismatch', `⚠️ Kunci perlu dicek (${nm})`], ['error', `❌ Gagal (${ne})`], ['approved', `✅ Sudah disetujui (${na})`]];
+      const tabs = [['draft', `Perlu ditinjau (${nd})`], ['error', `❌ Gagal (${ne})`], ['approved', `✅ Sudah disetujui (${na})`]];
       mb.innerHTML = `<div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap">${tabs.map(([k, l]) => `<button class="btn sm ${k === tab ? '' : 'ghost'}" data-tab="${k}">${l}</button>`).join('')}
         ${tab === 'draft' && nd ? `<button class="btn sm ok-btn" id="ar_all" style="margin-left:auto">✅ Setujui semua di halaman ini</button>` : ''}</div>
-        ${tab === 'mismatch' ? '<div class="alert warn small">AI mengerjakan soal sendiri dan hasilnya <b>berbeda dengan kunci</b>. Bisa jadi kunci salah (mis. salah konversi), bisa juga AI yang keliru. Cek soalnya; bila kunci salah, perbaiki lewat <b>Edit soal</b> lalu <b>Buat ulang</b>.</div>' : ''}
         ${(rows || []).length ? rows.map(r => { const x = Q[r.question_id]; if (!x) return ''; return `<div class="card flat" style="margin-bottom:12px" data-row="${r.question_id}">
           <div class="row between" style="align-items:flex-start;gap:10px"><div class="small grow"><span class="pill gray">${esc(R.S[x.subject_id]?.name || '')}</span> <span class="pill">${QTYPE[x.question_type]}</span> ${esc(x.question_text.replace(/!\[[^\]]*\]\([^)]*\)/g, '🖼').replace(/\s+/g, ' ').slice(0, 160))}${x.question_text.length > 160 ? '…' : ''}</div>
             <button class="btn sm ghost" data-qv="${x.id}">Lihat soal</button></div>
@@ -1889,7 +1884,7 @@ async function aiReview(R, L, done) {
       $$('[data-ok]', mb).forEach(b => b.onclick = async () => { try { await busy(b, () => approve(b.dataset.ok)); toast('Pembahasan disimpan', 'ok'); draw(); } catch (e) { toast(errMsg(e), 'bad'); } });
       const all = $('#ar_all', mb); if (all) all.onclick = async () => { const ids = $$('[data-ok]', mb).map(b => b.dataset.ok); if (!await confirmBox(`Setujui ${ids.length} pembahasan di halaman ini? Pembahasan lama tetap tersimpan sebagai cadangan.`, { ok: 'Setujui semua' })) return;
         try { await busy(all, async () => { for (const id of ids) await approve(id); }); toast(`${ids.length} pembahasan disimpan`, 'ok'); draw(); } catch (e) { toast(errMsg(e), 'bad'); } };
-      $$('[data-rg]', mb).forEach(b => b.onclick = async () => { try { await busy(b, () => aiExplain(b.dataset.rg, { mode: 'careful', verify: true })); toast('Draf baru dibuat (mode teliti)', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } });
+      $$('[data-rg]', mb).forEach(b => b.onclick = async () => { try { await busy(b, () => aiExplain(b.dataset.rg, { mode: 'careful' })); toast('Draf baru dibuat (mode teliti)', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } });
       $$('[data-del]', mb).forEach(b => b.onclick = async () => { try { await q(sb.from('question_ai').delete().eq('question_id', b.dataset.del)); draw(); } catch (e) { toast(errMsg(e), 'bad'); } });
       $$('[data-undo]', mb).forEach(b => b.onclick = async () => { const r = rows.find(z => z.question_id === b.dataset.undo); if (!await confirmBox('Kembalikan pembahasan sebelum AI untuk soal ini?', { ok: 'Kembalikan' })) return;
         try { await q(sb.from('questions').update({ explanation: r.prev_explanation || null }).eq('id', r.question_id)); await q(sb.from('question_ai').update({ status: 'draft', approved_at: null }).eq('question_id', r.question_id)); toast('Pembahasan lama dikembalikan', 'ok'); draw(); } catch (e) { toast(errMsg(e), 'bad'); } });
