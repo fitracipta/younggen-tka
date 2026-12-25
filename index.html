@@ -17,7 +17,7 @@ window.YGE_CONFIG = {
 };
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600;1,700&display=swap" rel="stylesheet">
 <style>
 :root{
   --navy:#000080; --navy-800:#00006a; --navy-900:#000052; --navy-600:#1a1a99; --navy-100:#e6e8fb; --navy-50:#f3f4fd;
@@ -182,6 +182,14 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.88rem}
 
 /* Rich content */
 .rich{line-height:1.65}
+.rich b,.rich strong{font-weight:800;color:var(--navy-900)}
+.rich i,.rich em{font-style:italic;font-synthesis:style}
+.rich b i,.rich i b{font-weight:800}
+.fmt-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px}
+.fmt-bar button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+.fmt-bar button:hover{background:var(--navy-50);border-color:var(--navy-100)}
+.fmt-pv{margin-top:6px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;background:#fff;font-size:14px}
+.fmt-pv:empty{display:none}
 .rich img{max-width:100%;border-radius:10px;margin:6px 0}
 .rich table{border-collapse:collapse;margin:8px 0;font-size:.92rem}
 .rich th,.rich td{border:1px solid var(--line);padding:6px 10px}
@@ -387,6 +395,40 @@ function rich(text) {
     } else { out += lines[i].trim() === '' ? '<br>' : `<p>${inline(lines[i])}</p>`; i++; }
   }
   return out;
+}
+/* Format cepat di editor: blok teks lalu tombol B / I atau Ctrl+B / Ctrl+I (hanya di dalam .fmt-ok) */
+function wrapFmt(t, mark) {
+  if (!t || t.selectionStart == null) return;
+  const v = t.value; let a = t.selectionStart, b = t.selectionEnd;
+  if (a === b) { // tanpa blok: pilih kata di posisi kursor
+    while (a > 0 && /[\wÀ-ÿ'-]/.test(v[a - 1])) a--;
+    while (b < v.length && /[\wÀ-ÿ'-]/.test(v[b])) b++;
+    if (a === b) return;
+  }
+  while (a < b && /\s/.test(v[a])) a++; while (b > a && /\s/.test(v[b - 1])) b--;
+  const n = mark.length, sel = v.slice(a, b);
+  const wrapped = v.slice(a - n, a) === mark && v.slice(b, b + n) === mark && !(n === 1 && (v[a - 2] === '*' && v[b + 1] === '*' ? false : v[a - 2] === '*' || v[b + 1] === '*'));
+  if (wrapped) { t.value = v.slice(0, a - n) + sel + v.slice(b + n); t.setSelectionRange(a - n, b - n); }
+  else if (sel.startsWith(mark) && sel.endsWith(mark) && sel.length > 2 * n) { t.value = v.slice(0, a) + sel.slice(n, -n) + v.slice(b); t.setSelectionRange(a, b - 2 * n); }
+  else { t.value = v.slice(0, a) + mark + sel + mark + v.slice(b); t.setSelectionRange(a + n, b + n); }
+  t.focus(); t.dispatchEvent(new Event('input', { bubbles: true }));
+}
+let FMT_LAST = null;
+document.addEventListener('focusin', ev => { if (ev.target.matches && ev.target.matches('.fmt-ok textarea, .fmt-ok input.input:not([type=number]):not([type=checkbox]):not([type=radio]):not([type=file]), .modal-bg textarea')) FMT_LAST = ev.target; });
+document.addEventListener('keydown', ev => {
+  if (!(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.shiftKey) return;
+  const k = (ev.key || '').toLowerCase(); if (k !== 'b' && k !== 'i') return;
+  const t = ev.target; if (!t.closest || !t.closest('.fmt-ok, .modal-bg') || !/^(TEXTAREA|INPUT)$/.test(t.tagName)) return;
+  ev.preventDefault(); wrapFmt(t, k === 'b' ? '**' : '*');
+});
+document.addEventListener('mousedown', ev => { if (ev.target.closest && ev.target.closest('[data-fmt]')) ev.preventDefault(); });
+document.addEventListener('click', ev => {
+  const btn = ev.target.closest && ev.target.closest('[data-fmt]'); if (!btn) return;
+  const box = btn.closest('.fmt-ok'); const t = FMT_LAST && box && box.contains(FMT_LAST) ? FMT_LAST : box && box.querySelector(btn.dataset.target || 'textarea');
+  if (btn.dataset.fmt === 'b') wrapFmt(t, '**'); else if (btn.dataset.fmt === 'i') wrapFmt(t, '*');
+});
+function fmtBarHTML(extra = '') {
+  return `<div class="fmt-bar"><button type="button" data-fmt="b" title="Tebal (Ctrl+B)"><b>B</b> Tebal</button><button type="button" data-fmt="i" title="Miring (Ctrl+I)"><i>I</i> Miring</button>${extra}<span class="tiny muted">Blok kata lalu klik, atau Ctrl+B / Ctrl+I. Berlaku di pertanyaan, pilihan &amp; pembahasan.</span></div>`;
 }
 function mediaImg(url) { return url ? `<img src="${esc(url)}" alt="" style="max-width:100%;border-radius:10px;margin:8px 0">` : ''; }
 function videoEmbed(url) {
@@ -1643,7 +1685,7 @@ function questionEditor(R, x, done) {
       <div class="field"><label class="f">Bobot nilai</label><input class="input" id="e_w" type="number" min="0.1" step="0.1" value="${esc(x.score_weight ?? 1)}"></div></div>
     <div class="grid g2"><div class="field"><label class="f">Stimulus (opsional)</label><input class="input" id="e_stq" placeholder="🔎 Cari judul stimulus…" style="margin-bottom:6px"><select class="input" id="e_st"></select><div class="hint">Satu stimulus dapat dipakai beberapa soal. Hanya stimulus jenjang ini yang tersedia.</div><div id="e_stp"></div></div>
       <div class="field"><label class="f">Urutan dalam stimulus</label><input class="input" id="e_so" type="number" value="${esc(x.stimulus_order ?? 0)}"></div></div>
-    <div class="field"><label class="f">Pertanyaan *</label><textarea class="input" id="e_text" rows="4">${esc(x.question_text || '')}</textarea><div class="hint">Format: **tebal**, *miring*, gambar ![ket](https://…), tabel dengan | kolom | kolom |</div></div>
+    <div class="field"><label class="f">Pertanyaan *</label>${fmtBarHTML(`<button type="button" id="e_boldopt" title="Tebalkan di teks soal setiap kata/istilah yang muncul di pilihan jawaban">🔤 Tebalkan istilah dari pilihan</button>`)}<textarea class="input" id="e_text" rows="4">${esc(x.question_text || '')}</textarea><div class="hint">Format: **tebal**, *miring*, gambar ![ket](https://…), tabel dengan | kolom | kolom |</div><div class="tiny muted" style="margin-top:6px">Pratinjau tampilan peserta:</div><div class="fmt-pv rich" id="e_textpv"></div></div>
     ${uploadField('e_img', 'Gambar pendukung', x.image_url)}
     <div class="card flat" style="background:#fbfbff"><div class="row between"><h3 style="margin:0" id="e_tt"></h3><div id="e_modebox"></div></div><div id="e_body" style="margin-top:10px"></div></div>
     <div class="field" style="margin-top:14px"><div class="row between" style="margin-bottom:6px"><label class="f" style="margin:0">Pembahasan</label>
@@ -1651,8 +1693,22 @@ function questionEditor(R, x, done) {
       <textarea class="input" id="e_exp" rows="${x.explanation && x.explanation.length > 200 ? 8 : 3}">${esc(x.explanation || '')}</textarea><div id="e_aimsg"></div></div>
     <label class="check"><input type="checkbox" id="e_act" ${x.is_active !== false ? 'checked' : ''}> Soal aktif (bisa dipakai di paket)</label>`,
     footer: `<button class="btn ghost" data-c>Batal</button><button class="btn ghost" id="e_prev">Pratinjau</button><button class="btn" id="e_save">Simpan soal</button>` });
-  const el = m.el; bindUploads(el);
+  const el = m.el; bindUploads(el); el.classList.add('fmt-ok');
   el.querySelector('[data-c]').onclick = m.close;
+  const tpv = () => { $('#e_textpv', el).innerHTML = rich($('#e_text', el).value); };
+  $('#e_text', el).addEventListener('input', debounce(tpv, 120)); tpv();
+  $('#e_boldopt', el).onclick = () => {
+    const ta = $('#e_text', el);
+    const terms = [...new Set(items.flatMap(o => String(o.text || '').replace(/\*/g, '').split(/\s*(?:,|;|\/|\bdan\b)\s*/i)).map(w => w.trim().replace(/[.:]$/, '')).filter(w => w && w.split(/\s+/).length <= 3 && w.length >= 3))];
+    if (!['pg', 'pgk'].includes(type) || !terms.length) { toast('Tidak ada istilah pendek di pilihan jawaban', 'warn'); return; }
+    let v = ta.value, n = 0;
+    terms.sort((a, b) => b.length - a.length).forEach(w => {
+      const re = new RegExp('(^|[^\\wÀ-ÿ*])(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?![\\wÀ-ÿ*])', 'gi');
+      v = v.replace(re, (m0, pre, word) => { n++; return pre + '**' + word + '**'; });
+    });
+    if (!n) { toast('Istilah dari pilihan tidak ditemukan di teks soal', 'warn'); return; }
+    ta.value = v; ta.dispatchEvent(new Event('input', { bubbles: true })); toast(n + ' istilah ditebalkan. Periksa pratinjau, lalu Simpan soal.', 'ok');
+  };
   const refreshSub = () => {
     const s = $('#e_sub', el).value;
     $('#e_cat', el).innerHTML = catOptions(R, s, x.category_id, '— tanpa materi —');
