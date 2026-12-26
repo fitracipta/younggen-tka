@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Young Gen Educator — Smart TKA Learning &amp; Assessment</title>
 <meta name="theme-color" content="#000080">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>
 /* =====================================================================
    KONFIGURASI — isi dua nilai ini dari Supabase (Project Settings → API).
    Anon key memang aman ditaruh di sini; keamanan data dijaga oleh RLS
    dan fungsi backend di database. JANGAN pernah menaruh service_role key.
    ===================================================================== */
+window.YGE_BUILD = '20261226123910';
 window.YGE_CONFIG = {
   SUPABASE_URL: 'https://tsvmzwppxyucdntuitsl.supabase.co',
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdm16d3BweHl1Y2RudHVpdHNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDcwOTAsImV4cCI6MjExMjEyMzA5MH0.ilThPqGIWa5PGldQDSL3ehwWwhRlbUNU5Y5UeD_Besg'
@@ -674,6 +676,8 @@ async function route() {
   killCharts();
   document.querySelectorAll('.modal-bg').forEach(m => m.remove());
   if (!configured) return renderSetup();
+  { const sp = new URLSearchParams(location.search), rc = sp.get('r'), tc = sp.get('t');
+    if ((rc || tc) && !location.hash.replace(/^#\/?/, '')) history.replaceState(null, '', location.pathname + '#/' + (rc ? 'r/' + rc : 't/' + tc)); }
   const hash = location.hash.replace(/^#/, '') || '/';
   const parts = hash.split('/').filter(Boolean);
   if (parts[0] === 'r' && parts[1]) { try { return await publicSeriesPage(parts[1], parts[2], parts[3]); } catch (e) { console.error(e); return (app().innerHTML = `<div style="max-width:520px;margin:12vh auto;padding:0 16px">${errorHTML(e)}<a class="btn" href="#/r/${esc(parts[1])}">Kembali</a></div>`); } }
@@ -690,6 +694,14 @@ async function route() {
   catch (e) { console.error(e); const c = $('#content') || app(); c.innerHTML = errorHTML(e); }
 }
 window.addEventListener('hashchange', route);
+/* Pastikan pengunjung selalu memakai versi terbaru (HP sering menyimpan versi lama di cache) */
+(async () => { try {
+  const t = await (await fetch(location.pathname + '?_v=' + Date.now(), { cache: 'no-store' })).text();
+  const m = t.match(/YGE_BUILD = '(\d+)'/); if (!m || m[1] === window.YGE_BUILD) return;
+  const k = 'yge_reload_' + m[1]; if (sessionStorage.getItem(k)) return;
+  if (/ujian|kerjakan/.test(location.hash)) return;
+  sessionStorage.setItem(k, '1'); location.reload();
+} catch (e) { } })();
 function go(h) { if (location.hash === h) route(); else location.hash = h; }
 
 /* ---------- halaman setup ---------- */
@@ -2855,7 +2867,7 @@ function ptSlug(title) {
   const base = String(title || 'tryout').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 28) || 'tryout';
   return (base.length < 4 ? 'tryout-' + base : base) + '-' + Math.random().toString(36).slice(2, 6);
 }
-const ptLink = p => location.origin + location.pathname + '#/t/' + p.public_code;
+const ptLink = p => location.origin + location.pathname + '?t=' + p.public_code;
 async function ptShare(p) {
   const link = ptLink(p);
   const text = `🎯 *TRYOUT TKA GRATIS* — ${p.title}\n\nYuk ukur kemampuanmu menghadapi TKA ${p.education_level === 'SMP' ? 'SMP/MTs' : 'SD/MI'}! Langsung kerjakan tanpa daftar akun, cukup isi nama & nomor WA.\n\n${p.duration_minutes ? `⏱️ Durasi ${p.duration_minutes} menit\n` : ''}📊 Nilai & peringkat langsung keluar setelah selesai\n\n👉 Kerjakan di sini: ${link}\n\nAjak teman-temanmu juga ya! 💪\n— Young Gen Educator`;
@@ -2917,7 +2929,7 @@ page('/admin/tryout-gratis', async ([pid]) => {
 /* =========================================================
    RANGKAIAN TRYOUT GRATIS (admin)
    ========================================================= */
-const srLink = s => location.origin + location.pathname + '#/r/' + s.code;
+const srLink = s => location.origin + location.pathname + '?r=' + s.code;
 const wibDay = d => new Date(d).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const wibTime = d => new Date(d).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' }).replace(/\./g, ':');
 function srShareText(s, items) {
@@ -3345,7 +3357,7 @@ async function publicTryoutPage(code, sub) {
       submit: all => rpc('public_tryout_submit', { p_token: token, p_answers: all }),
       done: () => go('#/t/' + code + '/hasil') });
   }
-  if (token && sub === 'hasil') return publicTryoutResult(token, { level: info.education_level, link: location.origin + location.pathname + '#/t/' + code });
+  if (token && sub === 'hasil') return publicTryoutResult(token, { level: info.education_level, link: location.origin + location.pathname + '?t=' + code });
   // halaman depan
   let state = null; if (token) { try { state = (await rpc('public_tryout_get', { p_token: token })).status; } catch (e) { token = null; try { localStorage.removeItem(LS); } catch (x) { } } }
   const closed = (info.end_at && Date.parse(info.end_at) < Date.parse(info.server_now)), notYet = info.start_at && Date.parse(info.start_at) > Date.parse(info.server_now);
@@ -3413,7 +3425,7 @@ async function publicSeriesPage(code, sub, itemId) {
   const info = await rpc('public_series_info', { p_code: code });
   document.body.classList.toggle('mode-sd', info.education_level === 'SD'); document.body.classList.toggle('mode-smp', info.education_level === 'SMP');
   document.title = info.title + ' — Tryout TKA Gratis · Young Gen Educator';
-  const jen = info.education_level === 'SMP' ? 'SMP/MTs' : 'SD/MI', link = location.origin + location.pathname + '#/r/' + code;
+  const jen = info.education_level === 'SMP' ? 'SMP/MTs' : 'SD/MI', link = location.origin + location.pathname + '?r=' + code;
   if (reg && sub === 'kerjakan' && itemId) {
     const st = await rpc('public_series_start', { p_reg: reg, p_item: itemId });
     if (st.status === 'submitted') return go('#/r/' + code + '/hasil/' + itemId);
