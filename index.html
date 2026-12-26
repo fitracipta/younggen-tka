@@ -289,6 +289,34 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85
 /* Tombol AI */
 .ai-btn{background:linear-gradient(135deg,#000080,#4b3bd6)!important;border-color:transparent!important;color:#fff!important}
 .ok-btn{background:#16a34a!important;border-color:#16a34a!important;color:#fff!important}
+/* ---------- Pengumuman ---------- */
+.ann-wrap{display:grid;gap:10px;margin-bottom:16px}
+.ann{display:flex;gap:12px;align-items:flex-start;border-radius:14px;padding:14px 16px;border:1px solid var(--line);background:#fff}
+.ann-info{background:#eef2ff;border-color:#c7d0fb}.ann-warn{background:#fff8e1;border-color:#f5d36b}.ann-ok{background:#ecfbf2;border-color:#9fe0ba}
+.ann-ic{font-size:1.4rem;line-height:1}.ann-x{border:0;background:transparent;cursor:pointer;font-size:15px;color:var(--ink-3);padding:2px 4px}
+/* ---------- Rapor ---------- */
+.report-view{position:fixed;inset:0;z-index:90;background:#e9ebf5;overflow:auto}
+.rpt-toolbar{position:sticky;top:0;display:flex;gap:8px;align-items:center;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);z-index:2;flex-wrap:wrap}
+.rpt-page{max-width:820px;margin:18px auto;background:#fff;border-radius:12px;padding:32px 36px;box-shadow:0 4px 24px rgba(0,0,40,.08)}
+.rp h1{font-size:20px;margin:0;color:var(--navy)}.rp h2{font-size:15px;color:var(--navy);margin:20px 0 8px;border-bottom:2px solid var(--navy-100);padding-bottom:4px}.rp h3{font-size:14px;margin:0 0 6px}
+.rp-head{display:flex;gap:14px;align-items:center;background:var(--navy);color:#fff;border-radius:12px;padding:14px 18px}.rp-head h1{color:#fff}.rp-head img{height:64px;border-radius:6px}
+.rp-id{width:100%;margin:12px 0;font-size:13px;border-collapse:collapse}.rp-id td{padding:4px 6px}.rp-id td:nth-child(odd){color:var(--ink-3);width:16%}
+.rp-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.rp-stat{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.rp-stat b{display:block;font-size:17px;color:var(--navy)}.rp-stat span{font-size:11.5px;color:var(--ink-3)}
+.rp-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}.rp ul{margin:4px 0;padding-left:18px}.rp li{margin:4px 0;font-size:13px}
+.rp-tbl{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}.rp-tbl th,.rp-tbl td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}.rp-tbl th{background:var(--navy-50)}.rp-tbl .num{text-align:right}
+.rp-note{font-size:11.5px;color:var(--ink-2);margin-top:16px}.rp-foot{text-align:center;font-size:11px;color:var(--ink-3);margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+@media (max-width:640px){.rpt-page{padding:18px;margin:0;border-radius:0}.rp-stats{grid-template-columns:repeat(2,1fr)}}
+@media print{
+  body.rpt-open>*:not(.report-view){display:none!important}
+  body.rpt-open .report-view{position:static;overflow:visible;background:#fff}
+  .rpt-toolbar{display:none!important}.rpt-page{box-shadow:none;margin:0;padding:0;max-width:none;border-radius:0}
+  .rp-head,.rp-stat,.pill,.rp-tbl th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .rp-keep{break-inside:avoid}.rp h2{break-after:avoid}
+  @page{size:A4;margin:14mm}
+}
+/* ---------- Analisis butir ---------- */
+.ib-bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden;min-width:80px}.ib-bar i{display:block;height:100%}
+.ib-dist{display:flex;gap:4px;flex-wrap:wrap}.ib-dist span{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px}.ib-dist .k{background:#ecfbf2;border-color:#9fe0ba;font-weight:700}.ib-dist .hi{background:#fdecec;border-color:#f3a5a5}
 
 </style>
 </head>
@@ -979,6 +1007,107 @@ async function secureDocViewer(el, m) {
 }
 
 /* =========================================================
+   RAPOR PERKEMBANGAN BELAJAR (untuk orang tua) — admin & peserta
+   ========================================================= */
+function svgScoreChart(pts) {
+  if (!pts.length) return '<div class="muted small">Belum ada nilai.</div>';
+  const W = 680, H = 210, L = 34, R = 12, T = 12, B = 34, n = pts.length;
+  const x = i => L + (n === 1 ? (W - L - R) / 2 : i * (W - L - R) / (n - 1)), y = v => T + (100 - Math.max(0, Math.min(100, v))) * (H - T - B) / 100;
+  const grid = [0, 25, 50, 75, 100].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e3e5f2"/><text x="${L - 6}" y="${y(v) + 4}" font-size="10" text-anchor="end" fill="#7c7fa3">${v}</text>`).join('');
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.score).toFixed(1)}`).join(' ');
+  const step = Math.ceil(n / 10);
+  const dots = pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.score)}" r="3.5" fill="${p.kind === 'tryout' ? '#f5b800' : '#000080'}" stroke="#fff" stroke-width="1.5"><title>${esc(p.title)}: ${fmtNum(p.score)}</title></circle>`
+    + (i % step === 0 || i === n - 1 ? `<text x="${x(i)}" y="${H - 14}" font-size="9.5" text-anchor="middle" fill="#7c7fa3">${i + 1}</text>` : '')).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Grafik nilai">${grid}<path d="${line}" fill="none" stroke="#000080" stroke-width="2.2"/>${dots}<text x="${(W + L) / 2}" y="${H - 1}" font-size="10" text-anchor="middle" fill="#7c7fa3">Pengerjaan ke-</text></svg>
+    <div class="tiny muted" style="margin-top:2px"><span style="color:#000080">●</span> Latihan &nbsp; <span style="color:#f5b800">●</span> Tryout</div>`;
+}
+function reportAdvice(rep) {
+  const cats = rep.mastery.subjects.flatMap(s => s.categories.filter(c => c.status !== 'Data belum cukup').map(c => ({ ...c, subject: s.subject })));
+  const strong = cats.filter(c => ['Sangat Baik', 'Baik'].includes(c.status)).sort((a, b) => b.accuracy - a.accuracy);
+  const weak = cats.filter(c => ['Cukup', 'Perlu Ditingkatkan'].includes(c.status)).sort((a, b) => a.accuracy - b.accuracy);
+  return { strong, weak };
+}
+function reportSummaryText(rep) {
+  const p = rep.participant, s = rep.summary || {}, { strong, weak } = reportAdvice(rep);
+  const acc = s.questions ? Math.round(s.correct / s.questions * 1000) / 10 : null;
+  const jen = p.education_level === 'SMP' ? 'SMP/MTs' : 'SD/MI';
+  return `Halo Bapak/Ibu orang tua/wali dari *${p.full_name}* 👋
+
+Berikut ringkasan perkembangan belajar ${p.full_name} di *Young Gen Educator* (TKA ${jen}) per ${fmtDate(rep.generated_at, false)}:
+
+📊 Latihan: ${s.latihan || 0} kali · Tryout: ${s.tryout || 0} kali
+📝 Soal dikerjakan: ${fmtNum(s.questions || 0)}${acc != null ? ` · Akurasi: ${fmtNum(acc)}%` : ''}
+⭐ Rata-rata nilai: ${s.avg != null ? fmtNum(s.avg) : '-'} · Tertinggi: ${s.best != null ? fmtNum(s.best) : '-'}
+📈 Nilai pertama → terbaru: ${s.first != null ? fmtNum(s.first) : '-'} → ${s.latest != null ? fmtNum(s.latest) : '-'}
+
+💪 *Sudah dikuasai:* ${strong.length ? strong.slice(0, 4).map(c => c.name + ' (' + c.subject + ')').join(', ') : 'belum cukup data'}
+📌 *Perlu ditingkatkan:* ${weak.length ? weak.slice(0, 4).map(c => c.name + ' (' + c.subject + ')').join(', ') : 'tidak ada, pertahankan!'}
+
+Rapor lengkap (PDF) kami lampirkan. Catatan: nilai di atas adalah skor latihan di aplikasi, bukan nilai resmi TKA.
+
+Terima kasih atas dukungan Bapak/Ibu. 🙏
+Salam,
+*Admin Young Gen Educator*`;
+}
+function reportHTML(rep) {
+  const p = rep.participant, s = rep.summary || {}, mm = rep.mastery, { strong, weak } = reportAdvice(rep);
+  const acc = s.questions ? Math.round(s.correct / s.questions * 1000) / 10 : null;
+  const jen = p.education_level === 'SMP' ? 'SMP/MTs (Kelas 9)' : 'SD/MI (Kelas 6)';
+  const delta = s.first != null && s.latest != null ? Math.round((s.latest - s.first) * 10) / 10 : null;
+  const stat = (v, l) => `<div class="rp-stat"><b>${v}</b><span>${l}</span></div>`;
+  const tryouts = rep.results.filter(r => r.kind === 'tryout');
+  const recs = weak.slice(0, 4).map(w => { const c = mm.subjects.flatMap(x => x.categories).find(k => k.category_id === w.category_id) || {};
+    const mat = (c.materials || []).slice(0, 2).map(m => '📚 ' + esc(m.title)), pk = (c.packages || []).slice(0, 2).map(k => '✏️ ' + esc(k.title));
+    return `<li><b>${esc(w.name)}</b> <span class="muted">(${esc(w.subject)}, akurasi ${fmtNum(w.accuracy)}%)</span>${mat.length || pk.length ? `<div class="small">Disarankan: ${[...mat, ...pk].join(' · ')}</div>` : ''}</li>`; }).join('');
+  return `<div class="rp">
+    <div class="rp-head"><img src="${LOGO_FULL}" alt="Young-Gen Educator"><div><h1>Rapor Perkembangan Belajar</h1><div>Persiapan Tes Kemampuan Akademik (TKA) · ${jen}</div></div></div>
+    <table class="rp-id"><tr><td>Nama peserta</td><td><b>${esc(p.full_name)}</b></td><td>Periode</td><td>${s.from ? fmtDate(s.from, false) + ' – ' + fmtDate(s.to, false) : '–'}</td></tr>
+      <tr><td>Kelas</td><td>${esc(p.class_name || '–')}</td><td>Dicetak</td><td>${fmtDate(rep.generated_at, false)}</td></tr></table>
+    <h2>1. Ringkasan</h2>
+    <div class="rp-stats">${stat(fmtNum(s.latihan || 0), 'Latihan')}${stat(fmtNum(s.tryout || 0), 'Tryout')}${stat(fmtNum(s.questions || 0), 'Soal dikerjakan')}${stat(acc != null ? fmtNum(acc) + '%' : '–', 'Akurasi jawaban')}
+      ${stat(s.avg != null ? fmtNum(s.avg) : '–', 'Rata-rata nilai')}${stat(s.best != null ? fmtNum(s.best) : '–', 'Nilai tertinggi')}${stat(s.first != null ? fmtNum(s.first) + ' → ' + fmtNum(s.latest) : '–', 'Nilai pertama → terbaru')}${stat(delta == null ? '–' : (delta > 0 ? '▲ +' : delta < 0 ? '▼ ' : '') + fmtNum(delta), 'Perubahan nilai')}</div>
+    <h2>2. Grafik perkembangan nilai</h2>
+    <div class="rp-box">${svgScoreChart(rep.results)}</div>
+    <h2>3. Kemampuan per mata pelajaran</h2>
+    ${mm.subjects.length ? mm.subjects.map(sj => `<div class="rp-box rp-keep"><div class="row between"><b style="font-size:15px">${esc(sj.subject)}</b><span>${statusPill(sj.status)} <span class="small">akurasi ${fmtNum(sj.accuracy)}% dari ${fmtNum(sj.answered)} soal</span></span></div>
+      <table class="rp-tbl"><tr><th>Materi</th><th class="num">Soal</th><th class="num">Akurasi</th><th>Status</th></tr>${sj.categories.map(c => `<tr><td>${esc(c.name)}</td><td class="num">${c.answered}</td><td class="num">${fmtNum(c.accuracy)}%</td><td>${statusPill(c.status)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Belum ada data materi.</td></tr>'}</table></div>`).join('') : '<p class="muted">Belum ada pengerjaan.</p>'}
+    <div class="grid g2 rp-keep"><div class="rp-box"><h3>✅ Sudah dikuasai</h3>${strong.length ? `<ul>${strong.slice(0, 6).map(c => `<li>${esc(c.name)} <span class="muted">(${esc(c.subject)})</span></li>`).join('')}</ul>` : '<p class="muted small">Belum cukup data.</p>'}</div>
+      <div class="rp-box"><h3>📌 Perlu ditingkatkan & saran</h3>${weak.length ? `<ul>${recs}</ul>` : '<p class="small">Tidak ada materi yang tertinggal. Pertahankan dan coba soal tingkat sulit.</p>'}</div></div>
+    ${tryouts.length ? `<h2>4. Riwayat tryout</h2><table class="rp-tbl rp-keep"><tr><th>Tanggal</th><th>Tryout</th><th class="num">Benar</th><th class="num">Nilai</th></tr>${tryouts.map(r => `<tr><td>${fmtDate(r.completed_at, false)}</td><td>${esc(r.title)}</td><td class="num">${r.correct}/${r.total}</td><td class="num"><b>${fmtNum(r.score)}</b></td></tr>`).join('')}</table>` : ''}
+    <p class="rp-note">Catatan: nilai dan status pada rapor ini adalah hasil latihan di aplikasi Young Gen Educator (skor internal, skala 0–100), <b>bukan nilai resmi TKA</b>. Status materi baru disimpulkan setelah minimal ${mm.thresholds?.min_answered || 5} soal dikerjakan.</p>
+    <div class="rp-foot">Young-Gen Educator · Smart TKA Learning &amp; Assessment</div></div>`;
+}
+async function openReport(userId = null, { admin = false } = {}) {
+  const ov = document.createElement('div'); ov.className = 'report-view'; ov.innerHTML = `<div class="rpt-toolbar no-print"><b>📄 Rapor Perkembangan</b><span class="grow"></span><button class="btn" id="rp_print">🖨️ Cetak / Simpan PDF</button>${admin ? '<button class="btn" id="rp_wa" style="background:#25D366;border-color:#25D366">📲 Kirim ringkasan WA</button>' : ''}<button class="btn ghost" id="rp_x">Tutup</button></div><div class="rpt-page">${loadingHTML()}</div>`;
+  document.body.appendChild(ov); document.body.classList.add('rpt-open');
+  const close = () => { ov.remove(); document.body.classList.remove('rpt-open'); };
+  $('#rp_x', ov).onclick = close;
+  try {
+    const rep = await rpc('get_report', userId ? { p_user: userId } : {});
+    $('.rpt-page', ov).innerHTML = reportHTML(rep);
+    $('#rp_print', ov).onclick = () => { const t = document.title; document.title = 'Rapor ' + rep.participant.full_name; window.print(); setTimeout(() => document.title = t, 800); };
+    const wa = $('#rp_wa', ov); if (wa) wa.onclick = () => sendReportWA(rep);
+  } catch (e) { $('.rpt-page', ov).innerHTML = errorHTML(e); }
+}
+
+/* =========================================================
+   PENGUMUMAN (banner di beranda peserta)
+   ========================================================= */
+const ANN_TONE = { info: { ic: '📢', cls: 'info', label: 'Info' }, penting: { ic: '⚠️', cls: 'warn', label: 'Penting' }, promo: { ic: '🎉', cls: 'ok', label: 'Promo' } };
+async function showAnnouncements(c) {
+  try {
+    const rows = await q(sb.from('announcements').select('*').order('starts_at', { ascending: false }).limit(10));
+    let hidden = []; try { hidden = JSON.parse(localStorage.getItem('yge_ann_hide') || '[]'); } catch (e) { }
+    const vis = rows.filter(a => !hidden.includes(a.id + '|' + a.updated_at));
+    if (!vis.length || !c.isConnected) return;
+    const box = document.createElement('div'); box.className = 'ann-wrap';
+    box.innerHTML = vis.map(a => { const t = ANN_TONE[a.tone] || ANN_TONE.info; return `<div class="ann ann-${t.cls}" data-ann="${esc(a.id + '|' + a.updated_at)}"><div class="ann-ic">${t.ic}</div><div class="grow"><b>${esc(a.title)}</b>${a.body ? `<div class="rich small">${rich(a.body)}</div>` : ''}${a.link_url ? `<a class="btn sm" style="margin-top:8px" href="${esc(a.link_url.startsWith(location.origin + location.pathname) ? a.link_url.slice((location.origin + location.pathname).length) : a.link_url)}" ${a.link_url.startsWith(location.origin) ? '' : 'target="_blank" rel="noopener"'}>${esc(a.link_label || 'Buka')}</a>` : ''}</div><button class="ann-x" title="Tutup" aria-label="Tutup pengumuman">✕</button></div>`; }).join('');
+    c.prepend(box);
+    $$('.ann-x', box).forEach(b => b.onclick = () => { const k = b.closest('.ann').dataset.ann; hidden = [...hidden.slice(-40), k]; try { localStorage.setItem('yge_ann_hide', JSON.stringify(hidden)); } catch (e) { } b.closest('.ann').remove(); });
+  } catch (e) { /* pengumuman opsional */ }
+}
+
+/* =========================================================
    ADMIN (Super Admin, Admin SD, Admin SMP)
    ========================================================= */
 function adminNav() {
@@ -987,12 +1116,12 @@ function adminNav() {
     { sec: 'Peserta' }, { href: '/admin/peserta', icon: '👥', label: 'Peserta & Kelompok' },
     { sec: 'Konten' }, { href: '/admin/kisi', icon: '🏛️', label: 'Kerangka TKA' }, { href: '/admin/struktur', icon: '🗂️', label: 'Mapel & Kompetensi' },
     { href: '/admin/materi', icon: '📚', label: 'Materi' }, { href: '/admin/stimulus', icon: '📄', label: 'Stimulus' },
-    { href: '/admin/soal', icon: '❓', label: 'Bank Soal' }, { href: '/admin/paket', icon: '🧾', label: 'Latihan & Tryout' },
+    { href: '/admin/soal', icon: '❓', label: 'Bank Soal' }, { href: '/admin/paket', icon: '🧾', label: 'Latihan & Tryout' }, { href: '/admin/pengumuman', icon: '📣', label: 'Pengumuman' },
     { sec: 'Evaluasi' }, { href: '/admin/hasil', icon: '📝', label: 'Hasil Pengerjaan' },
     { href: '/admin/analisis', icon: '🧠', label: 'Analisis Kemampuan' }, { href: '/admin/leaderboard', icon: '🏆', label: 'Leaderboard' },
     { sec: 'Sistem' }];
   if (isSuper()) n.push({ href: '/admin/admins', icon: '🛡️', label: 'Manajemen Administrator' }, { href: '/admin/gamifikasi', icon: '🎮', label: 'Gamifikasi & Pengaturan' });
-  n.push({ href: '/admin/log', icon: '🕘', label: 'Log Aktivitas' });
+  n.push({ href: '/admin/cadangan', icon: '💾', label: 'Cadangan Data' }, { href: '/admin/log', icon: '🕘', label: 'Log Aktivitas' });
   return n;
 }
 function adminShell(href, title) { return shell(href, `${title}`, adminNav()); }
@@ -1092,7 +1221,7 @@ page('/admin/peserta', async () => {
   const [users, R] = await Promise.all([q(sb.from('profiles').select('*').eq('role', 'user').eq('education_level', L).order('full_name')), refs(L, true)]);
   const classes = [...new Set(users.map(u => u.class_name).filter(Boolean))].sort();
   c.innerHTML = `<div class="row between" style="margin-bottom:14px">
-    <div class="row"><input class="input" id="fs" placeholder="Cari nama / username…" style="width:220px">
+    <div class="row"><input class="input" id="fs" placeholder="Cari nama / username / no. WA…" style="width:220px">
       <select class="input" id="fk" style="width:140px"><option value="">Semua kelas</option>${classes.map(k => `<option>${esc(k)}</option>`).join('')}</select>
       <select class="input" id="fg" style="width:170px">${opts(R.groups, '', { empty: 'Semua kelompok' })}</select>
       <select class="input" id="fa" style="width:140px"><option value="">Semua status</option><option value="1">Aktif</option><option value="0">Nonaktif</option><option value="x">Kadaluarsa</option><option value="s">Berakhir ≤ 30 hari</option><option value="d">⚠️ Dicoba di perangkat lain</option></select></div>
@@ -1100,7 +1229,7 @@ page('/admin/peserta', async () => {
     <div id="tw"></div>`;
   const filt = () => {
     const s = $('#fs').value.toLowerCase(), k = $('#fk').value, g = $('#fg').value, a = $('#fa').value;
-    return users.filter(u => (!s || u.full_name.toLowerCase().includes(s) || u.username.includes(s)) && (!k || u.class_name === k) && (!g || u.group_id === g) && (!a || (a === 'x' ? expInfo(u.expires_at).state === 'expired' : a === 's' ? expInfo(u.expires_at).state === 'soon' : a === 'd' ? u.device_blocked > 0 : String(+u.is_active) === a)));
+    return users.filter(u => (!s || u.full_name.toLowerCase().includes(s) || u.username.includes(s) || (u.phone && (u.phone.includes(s.replace(/\D/g, '').replace(/^0/, '62')) && s.replace(/\D/g, '').length >= 4))) && (!k || u.class_name === k) && (!g || u.group_id === g) && (!a || (a === 'x' ? expInfo(u.expires_at).state === 'expired' : a === 's' ? expInfo(u.expires_at).state === 'soon' : a === 'd' ? u.device_blocked > 0 : String(+u.is_active) === a)));
   };
   const sel = new Set();
   const draw = () => {
@@ -1113,11 +1242,13 @@ page('/admin/peserta', async () => {
       <td>${!u.is_active ? '<span class="pill gray">Nonaktif</span>' : expInfo(u.expires_at).state === 'expired' ? '<span class="pill bad">Kadaluarsa</span>' : '<span class="pill ok">Aktif</span>'}</td><td class="small">${fmtDate(u.created_at, false)}</td>
       <td class="small">${expCell(u.expires_at)}</td>
       <td class="small">${devCell(u)}</td>
-      <td style="white-space:nowrap"><button class="btn sm ghost" data-ed="${u.id}">Edit</button> <button class="btn sm ghost" data-rp="${u.id}">Reset</button> <button class="btn sm ghost" data-an="${u.id}">Analisis</button> <button class="btn sm ghost" data-del="${u.id}" title="Hapus peserta">🗑</button></td></tr>`).join('')}</table></div>`
+      <td style="white-space:nowrap"><button class="btn sm ghost" data-ed="${u.id}">Edit</button> <button class="btn sm ghost" data-rp="${u.id}">Reset</button> <button class="btn sm ghost" data-wa="${u.id}" title="${u.phone ? 'Kirim info akun ke +' + u.phone : 'Kirim info akun via WhatsApp'}">📲 WA</button> <button class="btn sm ghost" data-an="${u.id}">Analisis</button> <button class="btn sm ghost" data-rpt="${u.id}" title="Rapor perkembangan untuk orang tua">📄 Rapor</button> <button class="btn sm ghost" data-del="${u.id}" title="Hapus peserta">🗑</button></td></tr>`).join('')}</table></div>`
       : emptyHTML(users.length ? 'Tidak ada peserta yang cocok dengan filter.' : 'Belum ada peserta. Klik "Tambah peserta" atau impor CSV.', '👥');
     $$('[data-ed]').forEach(b => b.onclick = () => editUser(users.find(u => u.id === b.dataset.ed), R));
     $$('[data-rp]').forEach(b => b.onclick = () => resetPw(users.find(u => u.id === b.dataset.rp)));
     $$('[data-an]').forEach(b => b.onclick = () => openStudentDetail(b.dataset.an));
+    $$('[data-wa]').forEach(b => b.onclick = () => sendAccountWA(users.find(u => u.id === b.dataset.wa)));
+    $$('[data-rpt]').forEach(b => b.onclick = () => openReport(b.dataset.rpt, { admin: true }));
     $$('[data-sel]').forEach(b => b.onchange = () => { b.checked ? sel.add(b.dataset.sel) : sel.delete(b.dataset.sel); draw(); });
     const sa = $('#selall'); if (sa) sa.onchange = () => { rows.forEach(u => sa.checked ? sel.add(u.id) : sel.delete(u.id)); draw(); };
     $$('[data-del]').forEach(b => b.onclick = () => deleteUsers(users.filter(u => u.id === b.dataset.del)));
@@ -1131,12 +1262,21 @@ page('/admin/peserta', async () => {
     { id: 'full_name', label: 'Nama lengkap', required: true },
     { id: 'username', label: 'Username', required: true, hint: '3–30 huruf kecil, angka, titik, atau garis bawah. Contoh: budi.6a' },
     { id: 'password', label: 'Password awal', required: true, value: 'yge' + Math.floor(1000 + Math.random() * 9000), hint: 'Peserta wajib menggantinya saat login pertama.' },
+    { id: 'phone', label: 'Nomor WhatsApp pembeli', placeholder: '08xxxxxxxxxx', hint: 'Opsional. Setelah disimpan, pesan berisi username & password langsung disiapkan untuk dikirim via WhatsApp.' },
     { id: 'class_name', label: 'Kelas', placeholder: L === 'SD' ? '6A' : '9A' },
     { id: 'group_id', label: 'Kelompok belajar', type: 'select', options: opts(R.groups, '', { empty: '— tanpa kelompok —' }) },
     ...expFields(null, todayJkt()),
     { id: 'active', label: 'Akun aktif', type: 'check', value: true }],
     onOpen: el => bindExpChips(el, todayJkt()),
-    onSave: async v => { checkExp(v.expires_at); await rpc('admin_create_user', { p_username: v.username, p_password: v.password, p_full_name: v.full_name, p_role: 'user', p_level: L, p_class: v.class_name, p_group: v.group_id, p_active: v.active, p_expires: v.expires_at }); toast('Peserta ditambahkan', 'ok'); route(); } });
+    onSave: async v => {
+      checkExp(v.expires_at);
+      const ph = v.phone ? waNorm(v.phone) : null; if (v.phone && !ph) throw new Error('Nomor WhatsApp belum benar. Contoh: 085925505702');
+      const id = await rpc('admin_create_user', { p_username: v.username, p_password: v.password, p_full_name: v.full_name, p_role: 'user', p_level: L, p_class: v.class_name, p_group: v.group_id, p_active: v.active, p_expires: v.expires_at });
+      if (ph && id) { try { await q(sb.from('profiles').update({ phone: ph }).eq('id', id)); } catch (e) { toast('Nomor WA belum tersimpan: ' + errMsg(e), 'bad'); } }
+      toast('Peserta ditambahkan', 'ok');
+      const nu = { id, username: String(v.username).toLowerCase(), full_name: v.full_name, education_level: L, class_name: v.class_name, expires_at: v.expires_at, phone: ph, role: 'user' };
+      setTimeout(() => sendAccountWA(nu, { password: v.password, onDone: route }), 50);
+    } });
   $('#bg').onclick = () => manageGroups(L);
   $('#bi').onclick = () => importUsers(L);
   $('#be').onclick = exportMenu('peserta-' + L, async () => filt(), [
@@ -1227,6 +1367,7 @@ function editUser(u, R) {
   formModal({ title: 'Edit peserta', fields: [
     { type: 'html', html: `<p class="muted small" style="margin-top:0">Username: <b class="mono">${esc(u.username)}</b> · Jenjang ${u.education_level}</p>` },
     { id: 'full_name', label: 'Nama lengkap', value: u.full_name, required: true },
+    { id: 'phone', label: 'Nomor WhatsApp', value: waShow(u.phone), placeholder: '08xxxxxxxxxx' },
     { id: 'class_name', label: 'Kelas', value: u.class_name },
     { id: 'group_id', label: 'Kelompok belajar', type: 'select', options: opts(R.groups, u.group_id, { empty: '— tanpa kelompok —' }) },
     { type: 'html', html: `<div class="field"><label class="f">Perangkat terikat</label><div class="row between" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px"><span class="small">${devCell(u)}</span>${u.device_id || u.device_blocked ? '<button type="button" class="btn sm ghost" id="edev">🔓 Reset perangkat</button>' : ''}</div><div class="hint">Satu akun peserta hanya bisa dipakai di satu perangkat. Reset bila peserta berganti HP/laptop atau menghapus data peramban.</div></div>` },
@@ -1234,12 +1375,105 @@ function editUser(u, R) {
     { id: 'is_active', label: 'Akun aktif', type: 'check', value: u.is_active, hint: 'Peserta nonaktif tidak bisa masuk dan tidak tampil di leaderboard.' }],
     onOpen: el => { bindExpChips(el, u.created_at ? new Date(u.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }) : todayJkt(), u.expires_at);
       const b = $('#edev', el); if (b) b.onclick = () => { el.closest('.modal-bg')?.remove(); resetDevices([u]); }; },
-    onSave: async v => { await q(sb.from('profiles').update({ full_name: v.full_name, class_name: v.class_name, group_id: v.group_id, is_active: v.is_active, expires_at: v.expires_at }).eq('id', u.id)); toast('Data peserta disimpan', 'ok'); route(); } });
+    onSave: async v => { const ph = v.phone ? waNorm(v.phone) : null; if (v.phone && !ph) throw new Error('Nomor WhatsApp belum benar. Contoh: 085925505702');
+      await q(sb.from('profiles').update({ full_name: v.full_name, class_name: v.class_name, group_id: v.group_id, is_active: v.is_active, expires_at: v.expires_at, phone: ph }).eq('id', u.id)); toast('Data peserta disimpan', 'ok'); route(); } });
+}
+/* ===================== Kirim info akun via WhatsApp ===================== */
+const WA_LINK_DEFAULT = 'https://younggeneducator.netlify.app/';
+const WA_SENDER_DEFAULT = '6285925505702';
+const waIsMobile = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || matchMedia('(max-width: 760px)').matches;
+const waUrl = (n, text, via) => (via === 'app' || waIsMobile() ? 'https://api.whatsapp.com/send?phone=' : 'https://web.whatsapp.com/send?phone=') + n + '&text=' + encodeURIComponent(text);
+const WA_TEMPLATE_DEFAULT = `Halo, {nama}! 👋
+
+Terima kasih sudah bergabung dengan *Young Gen Educator* — platform latihan soal & tryout TKA {jenjang}. Pembayaranmu sudah kami terima ✅
+
+Berikut akun belajarmu:
+🌐 Link aplikasi: {link}
+🎓 Jenjang: {jenjang}
+👤 Username: *{username}*
+🔑 Password: *{password}*
+📅 Aktif sampai: {kadaluarsa}
+
+*Cara masuk:*
+1. Buka link di atas, lalu pilih jenjang *{jenjang}*.
+2. Masukkan username dan password di atas.
+3. Saat pertama masuk, kamu akan diminta membuat password baru. Buat yang mudah kamu ingat (password di atas otomatis tidak berlaku lagi).
+
+📌 *Aturan penggunaan akun:*
+1. *1 akun = 1 orang = 1 HP/perangkat.* Akun otomatis terkunci di perangkat yang pertama kali dipakai masuk.
+2. Akun tidak bisa dibuka di HP/laptop lain. Kalau ingin *pindah atau ganti HP*, chat admin di nomor ini untuk *reset perangkat* terlebih dahulu.
+3. Akun hanya untuk dipakai sendiri. Mohon tidak meminjamkan atau membagikan username & password ke orang lain. Akun yang terindikasi dipakai bersama dapat dinonaktifkan oleh admin.
+4. Akun aktif sampai tanggal di atas. Setelah itu akun otomatis tidak bisa dipakai.
+5. Lupa password? Chat admin untuk dibuatkan password sementara yang baru.
+6. Nilai latihan & tryout adalah skor latihan di aplikasi, *bukan nilai resmi TKA*.
+
+Kalau ada kendala, langsung balas pesan ini saja. Selamat belajar dan semangat menuju TKA! 💪
+
+Salam,
+*Admin Young Gen Educator*`;
+const WA_NO_PW = '(gunakan password yang sudah kamu buat)';
+function waNorm(p) {
+  let d = String(p || '').replace(/\D/g, '');
+  if (d.startsWith('0')) d = '62' + d.slice(1); else if (d.startsWith('8')) d = '62' + d;
+  return /^62\d{8,13}$/.test(d) ? d : null;
+}
+const waShow = p => p ? '0' + String(p).slice(2) : '';
+async function waConfig() {
+  try { const r = await q(sb.from('app_settings').select('value').eq('key', 'wa_akun')); const v = r[0]?.value || {}; return { text: v.text || WA_TEMPLATE_DEFAULT, link: v.link || WA_LINK_DEFAULT, sender: v.sender || WA_SENDER_DEFAULT, via: v.via || 'web' }; }
+  catch (e) { return { text: WA_TEMPLATE_DEFAULT, link: WA_LINK_DEFAULT, sender: WA_SENDER_DEFAULT, via: 'web' }; }
+}
+function waFill(tpl, u, pw, link) {
+  const jen = u.education_level === 'SMP' ? 'SMP/MTs' : 'SD/MI';
+  const exp = u.expires_at ? fmtDay(u.expires_at) : 'tanpa batas waktu';
+  return tpl.replace(/\{nama\}/g, u.full_name || u.username).replace(/\{username\}/g, u.username).replace(/\{password\}/g, pw || WA_NO_PW)
+    .replace(/\{jenjang\}/g, jen).replace(/\{kadaluarsa\}/g, exp).replace(/\{link\}/g, link).replace(/\{kelas\}/g, u.class_name || '-');
+}
+async function sendAccountWA(u, { password = null, onDone } = {}) {
+  const cfg = await waConfig();
+  let pw = password;
+  const m = modal({ title: '📲 Kirim info akun via WhatsApp', wide: true, body: `
+    <div class="card flat" style="background:var(--navy-50);border:0;margin-bottom:12px"><div class="row between"><div>
+      <div class="small muted">Peserta</div><b>${esc(u.full_name)}</b> · <span class="mono">${esc(u.username)}</span> · ${u.education_level}</div>
+      <div id="wa_pwbox" class="small"></div></div></div>
+    <div class="grid g2"><div class="field"><label class="f">Nomor WhatsApp pembeli *</label><input class="input" id="wa_no" inputmode="tel" placeholder="08xxxxxxxxxx" value="${esc(waShow(u.phone))}"><div class="hint" id="wa_hint">Boleh diawali 08, 8, atau 62.</div></div>
+      <div class="field"><label class="f">&nbsp;</label><label class="check"><input type="checkbox" id="wa_save" checked> Simpan nomor ini ke data peserta</label></div></div>
+    <div class="field"><label class="f">Isi pesan (boleh diubah sebelum dikirim)</label><textarea class="input" id="wa_msg" rows="14" style="font-size:13.5px;line-height:1.5"></textarea>
+      <div class="hint">Teks di antara *bintang* tampil tebal di WhatsApp.</div></div>
+    <div class="alert info small" style="margin:0">📤 Dikirim lewat <b id="wa_via"></b> dari nomor admin <b>${esc(waShow(cfg.sender))}</b>. Pastikan WhatsApp Web di browser ini sudah masuk (login) dengan nomor tersebut. Pesan tidak terkirim otomatis: tekan tombol kirim ▶ di WhatsApp.</div>`,
+    footer: `<button class="btn ghost" data-c>Tutup</button><button class="btn ghost" id="wa_copy">📋 Salin pesan</button><button class="btn" id="wa_go" style="background:#25D366;border-color:#25D366">📲 Buka WhatsApp</button>` });
+  const el = m.el, msg = $('#wa_msg', el);
+  const fill = () => { msg.value = waFill(cfg.text, u, pw, cfg.link); };
+  const pwBox = () => {
+    $('#wa_pwbox', el).innerHTML = pw
+      ? `<span class="pill ok">🔑 Password sementara: <b class="mono">${esc(pw)}</b></span>`
+      : `<div style="text-align:right"><div class="muted" style="max-width:260px">Password lama tidak bisa ditampilkan (disimpan terenkripsi).</div><button class="btn sm" id="wa_newpw" style="margin-top:6px">🔑 Buat password sementara baru</button></div>`;
+    const b = $('#wa_newpw', el); if (b) b.onclick = ev => busy(ev.currentTarget, async () => {
+      const np = 'yge' + Math.floor(1000 + Math.random() * 9000);
+      await rpc('admin_reset_password', { p_user: u.id, p_new: np }); pw = np; pwBox(); fill(); toast('Password sementara dibuat. Peserta wajib menggantinya saat login.', 'ok');
+    }).catch(e => toast(errMsg(e), 'bad'));
+  };
+  pwBox(); fill(); $('#wa_via', el).textContent = cfg.via === 'app' || waIsMobile() ? 'aplikasi WhatsApp' : 'WhatsApp Web';
+  el.querySelector('[data-c]').onclick = () => { m.close(); onDone && onDone(); };
+  const check = () => { const n = waNorm($('#wa_no', el).value); $('#wa_hint', el).innerHTML = $('#wa_no', el).value.trim() && !n ? '<span style="color:var(--bad)">Nomor belum benar. Contoh: 085925505702</span>' : n ? 'Akan dikirim ke <b>+' + n + '</b>' : 'Boleh diawali 08, 8, atau 62.'; return n; };
+  $('#wa_no', el).addEventListener('input', check); check();
+  $('#wa_copy', el).onclick = async () => { try { await navigator.clipboard.writeText(msg.value); toast('Pesan disalin', 'ok'); } catch (e) { msg.select(); document.execCommand('copy'); toast('Pesan disalin', 'ok'); } };
+  $('#wa_go', el).onclick = async ev => {
+    const n = check(); if (!n) { toast('Isi nomor WhatsApp yang benar dulu', 'bad'); $('#wa_no', el).focus(); return; }
+    if (!pw && /\{password\}|\(gunakan password/.test(cfg.text) && msg.value.includes(WA_NO_PW) && !confirm('Pesan belum berisi password. Tetap kirim?')) return;
+    if (n === cfg.sender) { toast('Itu nomor admin sendiri. Isi nomor WhatsApp pembeli.', 'bad'); return; }
+    const url = waUrl(n, msg.value, cfg.via);
+    const w = window.open(url, 'yge_wa'); // satu tab WhatsApp Web dipakai ulang
+    if (!w) location.href = url;
+    if ($('#wa_save', el).checked && n !== u.phone) {
+      try { await q(sb.from('profiles').update({ phone: n }).eq('id', u.id)); u.phone = n; toast('Nomor WA disimpan', 'ok'); } catch (e) { toast('Nomor belum tersimpan: ' + errMsg(e), 'bad'); }
+    }
+  };
 }
 function resetPw(u) {
   formModal({ title: 'Reset password — ' + u.full_name, saveLabel: 'Reset password', fields: [
     { id: 'pw', label: 'Password baru sementara', value: 'yge' + Math.floor(1000 + Math.random() * 9000), required: true, hint: 'Sampaikan ke pengguna. Ia wajib mengganti password saat login berikutnya.' }],
-    onSave: async v => { await rpc('admin_reset_password', { p_user: u.id, p_new: v.pw }); toast('Password direset', 'ok'); } });
+    onSave: async v => { await rpc('admin_reset_password', { p_user: u.id, p_new: v.pw }); toast('Password direset', 'ok');
+      if (u.role === 'user') setTimeout(() => sendAccountWA(u, { password: v.pw }), 50); } });
 }
 async function manageGroups(L) {
   const m = modal({ title: 'Kelompok belajar ' + L, body: loadingHTML() });
@@ -1256,11 +1490,11 @@ async function manageGroups(L) {
 }
 function importUsers(L) {
   const m = modal({ title: 'Import peserta ' + L + ' dari CSV', wide: true, body: `
-    <div class="alert info">Kolom: <code>username, password, full_name, class_name, group_name, expires_at</code>. <code>expires_at</code> = tanggal kadaluarsa (contoh <code>2027-12-07</code> atau <code>07/12/2027</code>), boleh dikosongkan. Baris pertama = judul kolom. Kelompok yang belum ada akan dibuat otomatis. Maksimal 1000 baris per impor.</div>
+    <div class="alert info">Kolom: <code>username, password, full_name, class_name, group_name, expires_at, no_wa</code>. <code>no_wa</code> = nomor WhatsApp pembeli (opsional). <code>expires_at</code> = tanggal kadaluarsa (contoh <code>2027-12-07</code> atau <code>07/12/2027</code>), boleh dikosongkan. Baris pertama = judul kolom. Kelompok yang belum ada akan dibuat otomatis. Maksimal 1000 baris per impor.</div>
     <div class="row"><button class="btn ghost sm" id="tpl">⬇️ Unduh template</button><input type="file" accept=".csv,text/csv" id="cf" class="input" style="max-width:360px"></div><div id="pv" style="margin-top:14px"></div>`,
     footer: `<button class="btn ghost" data-c>Tutup</button><button class="btn" id="run" disabled>Impor</button>` });
   m.el.querySelector('[data-c]').onclick = () => { m.close(); route(); };
-  $('#tpl', m.el).onclick = () => downloadBlob('template-peserta.csv', new Blob(['﻿username,password,full_name,class_name,group_name,expires_at\nbudi.6a,yge1234,Budi Santoso,6A,Kelompok A,' + addToDate(todayJkt(), { years: 1 }) + '\n'], { type: 'text/csv' }));
+  $('#tpl', m.el).onclick = () => downloadBlob('template-peserta.csv', new Blob(['﻿username,password,full_name,class_name,group_name,expires_at,no_wa\nbudi.6a,yge1234,Budi Santoso,6A,Kelompok A,' + addToDate(todayJkt(), { years: 1 }) + ',081234567890\n'], { type: 'text/csv' }));
   let rows = [];
   $('#cf', m.el).onchange = async e => {
     const text = await e.target.files[0].text(); const all = parseCSV(text);
@@ -1276,6 +1510,15 @@ function importUsers(L) {
       $('#pv', m.el).innerHTML = `<div class="alert ${ok === res.length ? 'ok' : 'warn'}">${ok} dari ${res.length} peserta berhasil dibuat.</div>` +
         (res.some(r => !r.ok) ? `<div class="tbl-wrap"><table class="tbl"><tr><th>Baris</th><th>Username</th><th>Masalah</th></tr>${res.filter(r => !r.ok).map(r => `<tr><td>${r.row + 1}</td><td>${esc(r.username)}</td><td>${esc(errMsg({ message: r.error }))}</td></tr>`).join('')}</table></div>` : '');
       $("#run", m.el).disabled = true;
+      const okRows = res.filter(r => r.ok).map(r => rows[r.row] || rows.find(x => String(x.username).toLowerCase() === String(r.username).toLowerCase())).filter(Boolean);
+      if (okRows.length) {
+        const names = okRows.map(r => String(r.username).trim().toLowerCase());
+        let prof = await q(sb.from('profiles').select('*').eq('education_level', L).in('username', names));
+        for (const r of okRows) { const ph = waNorm(r.no_wa || r.wa || r.whatsapp || ''); const pr = prof.find(x => x.username === String(r.username).trim().toLowerCase());
+          if (ph && pr) { try { await q(sb.from('profiles').update({ phone: ph }).eq('id', pr.id)); pr.phone = ph; } catch (e) { } } }
+        $('#pv', m.el).insertAdjacentHTML('beforeend', `<h3 style="margin-top:14px">📲 Kirim info akun via WhatsApp</h3><p class="small muted">Password awal dari file CSV sudah dimasukkan ke pesan. Klik satu per satu.</p><div class="tbl-wrap" style="max-height:280px"><table class="tbl"><tr><th>Nama</th><th>Username</th><th>No. WA</th><th></th></tr>${okRows.map((r, i) => { const pr = prof.find(x => x.username === String(r.username).trim().toLowerCase()); return pr ? `<tr><td>${esc(pr.full_name)}</td><td class="mono">${esc(pr.username)}</td><td class="small">${pr.phone ? '+' + esc(pr.phone) : '<span class="muted">belum ada</span>'}</td><td><button class="btn sm" data-iwa="${i}">📲 WA</button></td></tr>` : ''; }).join('')}</table></div>`);
+        $$('[data-iwa]', m.el).forEach(b => b.onclick = () => { const r = okRows[+b.dataset.iwa]; const pr = prof.find(x => x.username === String(r.username).trim().toLowerCase()); sendAccountWA(pr, { password: r.password }); b.textContent = '✓ Dibuka'; });
+      }
     } catch (e) { toast(errMsg(e), 'bad'); }
   };
 }
@@ -1384,18 +1627,42 @@ page('/admin/struktur', async () => {
    BANK SOAL
    ========================================================= */
 const QF = { page: 0, size: 25 };
+/* ---------- Batas pemakaian soal (latihan + tryout) ---------- */
+let REUSE_MAX = 3;
+async function loadReuseMax() { try { const r = await q(sb.from('app_settings').select('value').eq('key', 'question_reuse')); REUSE_MAX = Math.min(3, Math.max(1, Number(r[0]?.value?.max) || 3)); } catch (e) { REUSE_MAX = 3; } return REUSE_MAX; }
+function usePill(x) {
+  const n = x.use_n || 0, t = `Dipakai di ${n} paket: ${x.use_latihan || 0} latihan, ${x.use_tryout || 0} tryout (batas ${REUSE_MAX}×)`;
+  const cls = n === 0 ? 'gray' : n > REUSE_MAX ? 'bad' : n === REUSE_MAX ? 'warn' : 'ok';
+  return `<button type="button" class="pill ${cls}" data-use="${x.id}" title="${esc(t)}" style="border:0;cursor:pointer;white-space:nowrap">${n}/${REUSE_MAX}×</button>${n ? `<div class="tiny muted" style="white-space:nowrap">${x.use_latihan || 0} L · ${x.use_tryout || 0} T</div>` : ''}`;
+}
+async function showUsage(id) {
+  const ids = (await q(sb.from('exam_package_questions').select('package_id').eq('question_id', id))).map(r => r.package_id);
+  const pk = ids.length ? await q(sb.from('exam_packages').select('id,title,kind,status').in('id', ids)) : [];
+  const rows = pk.map(x => ({ exam_packages: x }));
+  modal({ title: 'Soal ini dipakai di paket', body: rows.length ? `<p class="small muted" style="margin-top:0">${rows.length} dari batas ${REUSE_MAX} pemakaian (gabungan latihan &amp; tryout).</p>` + rows.map(r => `<div class="row between" style="padding:7px 0;border-top:1px solid var(--line)"><span>${esc(r.exam_packages?.title || '-')}</span><span class="row"><span class="pill ${r.exam_packages?.kind === 'tryout' ? '' : 'ok'}">${r.exam_packages?.kind === 'tryout' ? 'Tryout' : 'Latihan'}</span><span class="pill gray">${esc(r.exam_packages?.status || '')}</span></span></div>`).join('') : emptyHTML('Belum dipakai di paket mana pun.', '📦') });
+}
+async function fixOveruse(L, done) {
+  if (!await confirmBox(`Rapikan soal yang dipakai lebih dari <b>${REUSE_MAX}×</b> di jenjang ${L}? Soal tetap dipakai di ${REUSE_MAX} paket terlama; di paket lainnya diganti soal lain dengan <b>materi yang sama</b>. Riwayat nilai peserta tidak berubah.`, { ok: 'Rapikan' })) return;
+  try {
+    const r = await rpc('fix_question_overuse', { p_level: L });
+    modal({ title: 'Hasil perapian', body: `<div class="alert ${r.failed ? 'warn' : 'ok'}">${r.replaced} soal diganti otomatis.${r.failed ? ` <b>${r.failed}</b> soal belum ada penggantinya (materi yang sama sudah penuh semua). Tambah soal baru di materi itu, lalu rapikan lagi.` : ''}</div>` +
+      (r.items || []).slice(0, 80).map(i => `<div class="small" style="padding:4px 0;border-top:1px solid var(--line)">${i.status === 'diganti' ? '🔁' : '⚠️'} ${esc(i.package)} — ${i.status === 'diganti' ? 'soal diganti' : 'tidak ada pengganti'}</div>`).join('') });
+    done && done();
+  } catch (e) { toast(errMsg(e), 'bad'); }
+}
 page('/admin/soal', async () => {
   const c = adminShell('/admin/soal', 'Bank Soal ' + lvl());
-  const L = lvl(); const R = await refs(L, true);
+  const L = lvl(); const [R] = await Promise.all([refs(L, true), loadReuseMax()]);
   c.innerHTML = `<div class="card flat" style="padding:12px;margin-bottom:14px"><div class="row">
     <input class="input" id="qs" placeholder="Cari teks soal…" style="width:200px">
     <select class="input" id="qsub" style="width:160px">${opts(R.subjects, '', { empty: 'Semua mapel' })}</select>
     <select class="input" id="qcat" style="width:180px">${catOptions(R, null, '', 'Semua materi')}</select>
     <select class="input" id="qcomp" style="width:180px">${opts(R.competencies, '', { empty: 'Semua kompetensi', label: k => (k.code ? k.code + ' · ' : '') + k.name })}</select>
     <select class="input" id="qdif" style="width:120px"><option value="">Kesulitan</option>${Object.entries(DIFF).filter(([k]) => k !== 'campuran').map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
-    <select class="input" id="qtyp" style="width:150px"><option value="">Jenis soal</option>${Object.entries(QTYPE).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div></div>
-    <div id="qdup"></div>
-    <div class="row between" style="margin-bottom:10px"><div class="small muted" id="qcnt"></div><div class="row"><button class="btn ai-btn" id="qai" title="Buat pembahasan langkah demi langkah dengan AI">✨ Pembahasan AI</button><button class="btn ghost" id="qair">📝 Tinjau AI <span class="pill" id="qairn" style="margin-left:4px">…</span></button><button class="btn ghost" id="qcls" title="Sesuaikan materi, submateri & kompetensi soal dengan menu Mapel & Kompetensi">🧭 Sesuaikan materi & kompetensi</button><button class="btn ghost" id="qpts">⚖️ Samakan poin</button><button class="btn ghost" id="qim">⬆️ Import</button><button class="btn ghost" id="qex">⬇️ Ekspor</button><button class="btn" id="qnew">＋ Tambah soal</button></div></div>
+    <select class="input" id="qtyp" style="width:150px"><option value="">Jenis soal</option>${Object.entries(QTYPE).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+    <select class="input" id="quse" style="width:190px" title="Pemakaian soal di paket latihan + tryout"><option value="">Semua pemakaian</option><option value="0">Belum pernah dipakai</option><option value="avail">Masih bisa dipakai</option><option value="full">Sudah penuh (batas)</option><option value="over">⚠️ Melebihi batas</option></select></div></div>
+    <div id="qdup"></div><div id="qover"></div>
+    <div class="row between" style="margin-bottom:10px"><div class="small muted" id="qcnt"></div><div class="row"><button class="btn ai-btn" id="qai" title="Buat pembahasan langkah demi langkah dengan AI">✨ Pembahasan AI</button><button class="btn ghost" id="qair">📝 Tinjau AI <span class="pill" id="qairn" style="margin-left:4px">…</span></button><button class="btn ghost" id="qcls" title="Sesuaikan materi, submateri & kompetensi soal dengan menu Mapel & Kompetensi">🧭 Sesuaikan materi & kompetensi</button><button class="btn ghost" id="qpts">⚖️ Samakan poin</button><button class="btn ghost" id="qitem" title="Persentase benar & sebaran pilihan tiap soal dari pengerjaan peserta">📊 Analisis butir</button><button class="btn ghost" id="qim">⬆️ Import</button><button class="btn ghost" id="qex">⬇️ Ekspor</button><button class="btn" id="qnew">＋ Tambah soal</button></div></div>
     <div id="qw">${loadingHTML()}</div>`;
   $('#qsub').onchange = () => { $('#qcat').innerHTML = catOptions(R, $('#qsub').value || null, '', 'Semua materi'); QF.page = 0; load(); };
   const filters = qq => {
@@ -1403,32 +1670,41 @@ page('/admin/soal', async () => {
     if (v('qsub')) qq = qq.eq('subject_id', v('qsub')); if (v('qcat')) qq = qq.eq('category_id', v('qcat'));
     if (v('qcomp')) qq = qq.eq('competency_id', v('qcomp')); if (v('qdif')) qq = qq.eq('difficulty', v('qdif'));
     if (v('qtyp')) qq = qq.eq('question_type', v('qtyp')); if (v('qs')) qq = qq.ilike('question_text', '%' + v('qs') + '%');
+    const u = v('quse'); if (u === '0') qq = qq.eq('use_n', 0); else if (u === 'avail') qq = qq.lt('use_n', REUSE_MAX); else if (u === 'full') qq = qq.eq('use_n', REUSE_MAX); else if (u === 'over') qq = qq.gt('use_n', REUSE_MAX);
     return qq.eq('education_level', L);
   };
-  const refresh = () => { load(); dupCheck(R, L, $('#qdup'), refresh); };
+  const overCheck = async () => {
+    try {
+      const count = (await q(sb.from('questions_usage').select('id').eq('education_level', L).gt('use_n', REUSE_MAX).limit(1000))).length;
+      $('#qover').innerHTML = count ? `<div class="alert bad row between" style="margin-bottom:12px"><span>⚠️ <b>${count} soal dipakai lebih dari ${REUSE_MAX}×</b> (gabungan latihan &amp; tryout).</span><button class="btn sm" id="overbtn">🔁 Ganti otomatis</button></div>` : '';
+      const b = $('#overbtn'); if (b) b.onclick = () => fixOveruse(L, refresh);
+    } catch (e) { $('#qover').innerHTML = ''; }
+  };
+  const refresh = () => { load(); dupCheck(R, L, $('#qdup'), refresh); overCheck(); };
   const load = async () => {
     $('#qw').innerHTML = loadingHTML();
     try {
-      const { data, count, error } = await filters(sb.from('questions').select('id,subject_id,category_id,competency_id,stimulus_id,question_type,question_text,difficulty,score_weight,is_active,created_at', { count: 'exact' }))
+      const { data, count, error } = await filters(sb.from('questions_usage').select('id,subject_id,category_id,competency_id,stimulus_id,question_type,question_text,difficulty,score_weight,is_active,created_at,use_n,use_latihan,use_tryout', { count: 'exact' }))
         .order('created_at', { ascending: false }).range(QF.page * QF.size, QF.page * QF.size + QF.size - 1);
       if (error) throw error;
       $('#qcnt').textContent = `${count} soal`;
       const pages = Math.ceil(count / QF.size);
-      $('#qw').innerHTML = data.length ? `<div class="tbl-wrap"><table class="tbl"><tr><th style="width:45%">Soal</th><th>Mapel / Materi</th><th>Jenis</th><th>Kesulitan</th><th class="num">Bobot</th><th></th></tr>
+      $('#qw').innerHTML = data.length ? `<div class="tbl-wrap"><table class="tbl"><tr><th style="width:45%">Soal</th><th>Mapel / Materi</th><th>Jenis</th><th>Kesulitan</th><th class="num">Bobot</th><th title="Jumlah paket latihan + tryout yang memakai soal ini">Dipakai</th><th></th></tr>
         ${data.map(x => `<tr><td>${esc(x.question_text.slice(0, 140))}${x.question_text.length > 140 ? '…' : ''}${x.stimulus_id ? `<div class="tiny muted">📄 ${esc(R.ST[x.stimulus_id]?.title || 'stimulus')}</div>` : ''}${x.is_active ? '' : ' <span class="pill gray">nonaktif</span>'} <span class="pill warn" data-duprow="${x.id}" ${DUP_IDS.has(x.id) ? '' : 'style="display:none"'} title="Ada soal lain yang isinya sama">⚠️ double</span></td>
         <td class="small">${esc(R.S[x.subject_id]?.name || '')}<div class="muted">${esc(R.catLabel(R.C[x.category_id]))}</div>${x.competency_id ? `<div class="tiny muted">${esc(R.K[x.competency_id]?.name || '')}</div>` : ''}</td>
-        <td><span class="pill">${QTYPE[x.question_type]}</span></td><td>${DIFF[x.difficulty]}</td><td class="num">${fmtNum(x.score_weight)}</td>
+        <td><span class="pill">${QTYPE[x.question_type]}</span></td><td>${DIFF[x.difficulty]}</td><td class="num">${fmtNum(x.score_weight)}</td><td>${usePill(x)}</td>
         <td style="white-space:nowrap"><button class="btn sm ghost" data-pv="${x.id}">Lihat</button> <button class="btn sm ghost" data-ed="${x.id}">Edit</button> <button class="btn sm ghost" data-dp="${x.id}" title="Duplikat">⧉</button> <button class="btn sm ghost" data-dl="${x.id}" title="Hapus">🗑</button></td></tr>`).join('')}</table></div>
         <div class="row" style="justify-content:center;margin-top:12px">${QF.page > 0 ? '<button class="btn sm ghost" id="pp">‹ Sebelumnya</button>' : ''}<span class="small muted">Halaman ${QF.page + 1} / ${Math.max(1, pages)}</span>${QF.page + 1 < pages ? '<button class="btn sm ghost" id="pn">Berikutnya ›</button>' : ''}</div>`
         : emptyHTML(count === 0 && !$('#qs').value ? 'Belum ada soal. Klik "Tambah soal".' : 'Tidak ada soal yang cocok.', '❓');
       $('#pp') && ($('#pp').onclick = () => { QF.page--; load(); }); $('#pn') && ($('#pn').onclick = () => { QF.page++; load(); });
       $$('[data-ed]').forEach(b => b.onclick = async () => questionEditor(R, await q(sb.from('questions').select('*').eq('id', b.dataset.ed).single()), refresh));
+      $$('[data-use]').forEach(b => b.onclick = () => showUsage(b.dataset.use).catch(e => toast(errMsg(e), 'bad')));
       $$('[data-pv]').forEach(b => b.onclick = async () => { const x = await q(sb.from('questions').select('*').eq('id', b.dataset.pv).single()); const st = x.stimulus_id ? await q(sb.from('stimuli').select('*').eq('id', x.stimulus_id).single()) : null; modal({ title: 'Pratinjau soal', wide: true, body: questionPreview(x, st) }); });
       $$('[data-dp]').forEach(b => b.onclick = async () => { try { const x = await q(sb.from('questions').select('*').eq('id', b.dataset.dp).single()); delete x.id; delete x.created_at; delete x.updated_at; delete x.created_by; x.question_text += ' (salinan)'; await q(sb.from('questions').insert(x)); toast('Soal diduplikat', 'ok'); refresh(); } catch (e) { toast(errMsg(e), 'bad'); } });
       $$('[data-dl]').forEach(b => b.onclick = async () => { if (!await confirmBox('Hapus soal ini? Soal juga akan terhapus dari paket yang memakainya. Untuk menyimpan riwayat nilai, sebaiknya nonaktifkan saja (Edit → Aktif).', { danger: true, ok: 'Hapus permanen' })) return; try { await q(sb.from('questions').delete().eq('id', b.dataset.dl)); toast('Soal dihapus', 'ok'); refresh(); } catch (e) { toast(errMsg(e), 'bad'); } });
     } catch (e) { $('#qw').innerHTML = errorHTML(e); }
   };
-  ['qcat', 'qcomp', 'qdif', 'qtyp'].forEach(id => $('#' + id).onchange = () => { QF.page = 0; load(); });
+  ['qcat', 'qcomp', 'qdif', 'qtyp', 'quse'].forEach(id => $('#' + id).onchange = () => { QF.page = 0; load(); });
   $('#qs').oninput = debounce(() => { QF.page = 0; load(); }, 350);
   $('#qnew').onclick = () => questionEditor(R, { subject_id: $('#qsub').value || R.subjects[0]?.id, category_id: $('#qcat').value || null, question_type: 'pg', difficulty: 'sedang', score_weight: 1, is_active: true, scoring_mode: 'all_or_nothing' }, refresh);
   const cols = ['subject_id', 'category_id', 'competency_id', 'stimulus_id', 'stimulus_order', 'question_type', 'question_text', 'image_url', 'options', 'answer_key', 'scoring_mode', 'explanation', 'difficulty', 'score_weight', 'is_active'];
@@ -1444,6 +1720,7 @@ page('/admin/soal', async () => {
   $('#qai').onclick = () => aiBulk(R, L, filters, () => { refresh(); aiCnt(); });
   $('#qair').onclick = () => aiReview(R, L, () => { refresh(); aiCnt(); }); aiCnt();
   $('#qpts').onclick = () => equalizePoints(R, L, $('#qsub').value, refresh);
+  $('#qitem').onclick = () => itemAnalysis(R, L, $('#qsub').value, refresh);
   refresh();
 });
 /* Sidik soal: dua soal dianggap SAMA bila jenis, teks soal, gambar soal, dan isi pilihan/pasangan/jawaban
@@ -2139,6 +2416,7 @@ function pkgEditor(R, p) {
     onOpen: el => { $('#ff_subject_id', el).onchange = e => $('#ff_category_id', el).innerHTML = catOptions(R, e.target.value, null, '— semua materi —'); } });
 }
 async function pkgQuestions(R, p) {
+  await loadReuseMax();
   const m = modal({ title: 'Soal dalam paket: ' + p.title, wide: true, body: loadingHTML(), footer: `<span class="small muted grow" id="pqinfo"></span><button class="btn" data-done>Selesai</button>` });
   m.el.querySelector('[data-done]').onclick = () => { m.close(); route(); };
   m.el.querySelector('[data-x]').addEventListener('click', () => route());
@@ -2159,20 +2437,25 @@ async function pkgQuestions(R, p) {
     const subSel = $('#ps_sub', m.el), catSel = $('#ps_cat', m.el);
     catSel.innerHTML = catOptions(R, subSel.value || null, p.category_id || '', 'Semua materi');
     const pick = async (random = false) => {
-      let qq = sb.from('questions').select('id,question_text,question_type,difficulty,stimulus_id,score_weight').eq('education_level', lvl()).eq('is_active', true);
+      let qq = sb.from('questions_usage').select('id,question_text,question_type,difficulty,stimulus_id,score_weight,use_n,use_latihan,use_tryout').eq('education_level', lvl()).eq('is_active', true);
       if (subSel.value) qq = qq.eq('subject_id', subSel.value); if (catSel.value) qq = qq.eq('category_id', catSel.value);
       if ($('#ps_dif', m.el).value) qq = qq.eq('difficulty', $('#ps_dif', m.el).value); if ($('#ps_q', m.el).value) qq = qq.ilike('question_text', '%' + $('#ps_q', m.el).value + '%');
       const all = (await q(qq.order('created_at', { ascending: false }).limit(500))).filter(x => !cur.some(c => c.question_id === x.id));
       all.forEach(x => qcache[x.id] = { ...qcache[x.id], ...x });
-      if (random) return all.sort(() => Math.random() - .5).slice(0, Number($('#ps_n', m.el).value || 10));
-      $('#ps_list', m.el).innerHTML = all.length ? all.map(x => `<label class="row" style="padding:7px 0;border-top:1px solid var(--line);flex-wrap:nowrap;align-items:flex-start;cursor:pointer"><input type="checkbox" data-add="${x.id}" style="margin-top:4px"><span class="small grow">${esc(x.question_text.slice(0, 110))}<div class="tiny muted">${QTYPE[x.question_type]} · ${DIFF[x.difficulty]}${x.stimulus_id ? ' · 📄 stimulus' : ''}</div></span></label>`).join('') + `<div class="sticky-actions" style="padding-top:8px"><button class="btn sm" id="ps_add">Tambahkan yang dicentang</button></div>` : emptyHTML('Tidak ada soal tersedia (atau semua sudah dipilih).');
+      if (random) { const free = all.filter(x => x.use_n < REUSE_MAX).sort(() => Math.random() - .5).sort((a, b) => a.use_n - b.use_n); const want = Number($('#ps_n', m.el).value || 10);
+        if (free.length < want) toast(`Hanya ${free.length} soal yang masih di bawah batas ${REUSE_MAX}× untuk filter ini`, 'bad'); return free.slice(0, want); }
+      $('#ps_list', m.el).innerHTML = all.length ? all.map(x => `<label class="row" style="padding:7px 0;border-top:1px solid var(--line);flex-wrap:nowrap;align-items:flex-start;cursor:pointer"><input type="checkbox" data-add="${x.id}" style="margin-top:4px"><span class="small grow">${esc(x.question_text.slice(0, 110))}<div class="tiny muted">${QTYPE[x.question_type]} · ${DIFF[x.difficulty]}${x.stimulus_id ? ' · 📄 stimulus' : ''} · ${x.use_n >= REUSE_MAX ? `<b style="color:var(--bad)">sudah ${x.use_n}/${REUSE_MAX}× — akan diganti soal materi sama</b>` : `dipakai ${x.use_n}/${REUSE_MAX}×`}</div></span></label>`).join('') + `<div class="sticky-actions" style="padding-top:8px"><button class="btn sm" id="ps_add">Tambahkan yang dicentang</button></div>` : emptyHTML('Tidak ada soal tersedia (atau semua sudah dipilih).');
       const btn = $('#ps_add', m.el); if (btn) btn.onclick = async () => add($$('[data-add]:checked', m.el).map(i => i.dataset.add));
     };
     const add = async ids => {
       if (!ids.length) return toast('Belum ada soal yang dipilih');
       // soal lain dari stimulus yang sama ikut ditawarkan agar tetap berkelompok
-      try { let n = cur.length; await q(sb.from('exam_package_questions').insert(ids.map(id => ({ package_id: p.id, question_id: id, display_order: ++n })))); toast(`${ids.length} soal ditambahkan`, 'ok'); await load(); draw(); }
-      catch (e) { toast(errMsg(e), 'bad'); }
+      try {
+        const res = await rpc('add_package_questions', { p_package: p.id, p_questions: ids });
+        const ok = res.filter(r => r.status === 'ok').length, sw = res.filter(r => r.status === 'diganti').length, sk = res.filter(r => r.status === 'dilewati').length;
+        toast(`${ok + sw} soal ditambahkan${sw ? ` · ${sw} diganti otomatis (sudah dipakai ${REUSE_MAX}×)` : ''}${sk ? ` · ${sk} dilewati (tidak ada pengganti di materi yang sama)` : ''}`, sk ? 'bad' : 'ok');
+        await load(); draw();
+      } catch (e) { toast(errMsg(e), 'bad'); }
     };
     subSel.onchange = () => { catSel.innerHTML = catOptions(R, subSel.value || null, '', 'Semua materi'); pick(); };
     catSel.onchange = () => pick(); $('#ps_dif', m.el).onchange = () => pick(); $('#ps_q', m.el).oninput = debounce(() => pick(), 350);
@@ -2285,8 +2568,9 @@ async function openStudentDetail(id) {
   try {
     const [mm, res] = await Promise.all([rpc('get_mastery', { p_user: id }), rpc('admin_results', { p_level: lvl(), p_user: id })]);
     m.el.querySelector('h3').textContent = 'Analisis: ' + mm.participant.full_name + (mm.participant.class_name ? ' (' + mm.participant.class_name + ')' : '');
-    m.el.querySelector('.mb').innerHTML = `<div id="smv"></div><h3 style="margin-top:18px">Riwayat pengerjaan</h3>${res.length ? `<div class="tbl-wrap"><table class="tbl"><tr><th>Paket</th><th class="num">Nilai</th><th class="num">B/S/K</th><th>Selesai</th><th></th></tr>${res.map(r => `<tr><td>${esc(r.package)} <span class="pill gray">${KIND[r.kind]}</span></td><td class="num"><b>${fmtNum(r.score)}</b></td><td class="num small">${r.correct}/${r.wrong}/${r.unanswered}</td><td class="small">${fmtDate(r.completed_at)}</td><td><button class="btn sm ghost" data-rv="${r.attempt_id}">Detail</button></td></tr>`).join('')}</table></div>` : emptyHTML('Belum ada pengerjaan.')}`;
+    m.el.querySelector('.mb').innerHTML = `<div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="btn" id="smrp">📄 Rapor untuk orang tua</button></div><div id="smv"></div><h3 style="margin-top:18px">Riwayat pengerjaan</h3>${res.length ? `<div class="tbl-wrap"><table class="tbl"><tr><th>Paket</th><th class="num">Nilai</th><th class="num">B/S/K</th><th>Selesai</th><th></th></tr>${res.map(r => `<tr><td>${esc(r.package)} <span class="pill gray">${KIND[r.kind]}</span></td><td class="num"><b>${fmtNum(r.score)}</b></td><td class="num small">${r.correct}/${r.wrong}/${r.unanswered}</td><td class="small">${fmtDate(r.completed_at)}</td><td><button class="btn sm ghost" data-rv="${r.attempt_id}">Detail</button></td></tr>`).join('')}</table></div>` : emptyHTML('Belum ada pengerjaan.')}`;
     renderMastery($('#smv', m.el), mm, { admin: true });
+    $('#smrp', m.el).onclick = () => openReport(id, { admin: true });
     $$('[data-rv]', m.el).forEach(b => b.onclick = () => openReview(b.dataset.rv));
   } catch (e) { m.el.querySelector('.mb').innerHTML = errorHTML(e); }
 }
@@ -2316,6 +2600,18 @@ page('/admin/gamifikasi', async () => {
     <div class="card"><h3>Ambang penguasaan materi</h3><div class="grid g2">${num('m_sb', 'Sangat Baik mulai (%)', ms.sangat_baik)}${num('m_b', 'Baik mulai (%)', ms.baik)}${num('m_c', 'Cukup mulai (%)', ms.cukup)}${num('m_n', 'Minimal soal untuk analisis', ms.min_answered)}</div><p class="small muted">Di bawah ambang Cukup = Perlu Ditingkatkan.</p><button class="btn" id="sm">Simpan ambang</button>
       <h3 style="margin-top:22px">Leaderboard</h3><div class="field"><label class="f">Pemecah nilai seri</label><select class="input" id="l_t"><option value="duration" ${lb.tiebreak !== 'earliest' ? 'selected' : ''}>Nilai → durasi tercepat → selesai lebih dulu</option><option value="earliest" ${lb.tiebreak === 'earliest' ? 'selected' : ''}>Nilai → selesai lebih dulu</option></select></div>
       <label class="check"><input type="checkbox" id="l_c" ${lb.show_class !== false ? 'checked' : ''}> Tampilkan kelas peserta di leaderboard</label><div style="margin-top:12px"><button class="btn" id="sl">Simpan leaderboard</button></div></div></div>
+  <div class="card" style="margin-top:16px"><h3>🔁 Batas pemakaian soal</h3>
+    <p class="small muted" style="margin-top:0">Satu soal paling banyak dipakai di berapa paket (gabungan latihan &amp; tryout), agar peserta tidak bertemu soal yang sama berulang-ulang. Soal yang sudah mencapai batas otomatis diganti soal lain dengan materi yang sama saat dimasukkan ke paket.</p>
+    <div class="row"><select class="input" id="ru_m" style="width:220px">${[1, 2, 3].map(n => `<option value="${n}" ${Number(S0.question_reuse?.max || 3) === n ? 'selected' : ''}>Maksimal ${n}× per soal</option>`).join('')}</select><button class="btn" id="sru">Simpan batas</button>
+      <button class="btn ghost" id="fru_sd">🔁 Rapikan SD</button><button class="btn ghost" id="fru_smp">🔁 Rapikan SMP</button></div>
+    <div class="hint">Setelah menurunkan batas, tekan <b>Rapikan</b> agar soal yang sudah melebihi batas diganti otomatis.</div></div>
+  <div class="card" style="margin-top:16px"><h3>📲 Pesan WhatsApp info akun</h3>
+    <p class="small muted" style="margin-top:0">Dipakai tombol <b>📲 WA</b> di menu Peserta. Kode yang otomatis diganti: <code>{nama}</code> <code>{username}</code> <code>{password}</code> <code>{jenjang}</code> <code>{kadaluarsa}</code> <code>{kelas}</code> <code>{link}</code>. Teks di antara *bintang* tampil tebal di WhatsApp.</p>
+    <div class="grid g2"><div class="field"><label class="f">Link aplikasi untuk peserta</label><input class="input" id="wa_link" value="${esc(S0.wa_akun?.link || WA_LINK_DEFAULT)}"></div>
+      <div class="field"><label class="f">Nomor WhatsApp admin (pengirim)</label><input class="input" id="wa_sender" value="${esc(waShow(S0.wa_akun?.sender || WA_SENDER_DEFAULT))}"><div class="hint">Nomor yang login di WhatsApp Web Anda.</div></div></div>
+    <div class="field"><label class="f">Kirim lewat</label><select class="input" id="wa_viasel"><option value="web" ${(S0.wa_akun?.via || 'web') === 'web' ? 'selected' : ''}>WhatsApp Web (di komputer/laptop) — HP otomatis memakai aplikasi WhatsApp</option><option value="app" ${S0.wa_akun?.via === 'app' ? 'selected' : ''}>Aplikasi WhatsApp (HP / WhatsApp Desktop)</option></select></div>
+    <div class="field"><label class="f">Isi pesan</label><textarea class="input" id="wa_tpl" rows="16" style="font-size:13.5px;line-height:1.5">${esc(S0.wa_akun?.text || WA_TEMPLATE_DEFAULT)}</textarea></div>
+    <div class="row"><button class="btn" id="swa">Simpan pesan</button><button class="btn ghost" id="rwa">↺ Kembalikan ke pesan bawaan</button></div></div>
   <div class="card" style="margin-top:16px"><h3>🔒 Keamanan akun peserta</h3>
     <div class="field"><label class="f">Penggunaan perangkat</label><select class="input" id="dv_m">
       <option value="lock" ${(S0.device_policy?.mode || 'lock') === 'lock' ? 'selected' : ''}>Terkunci 1 perangkat — perangkat lain ditolak sampai admin mereset (disarankan)</option>
@@ -2333,6 +2629,15 @@ page('/admin/gamifikasi', async () => {
   const n = id => Number($('#' + id).value);
   $('#sx').onclick = ev => busy(ev.currentTarget, () => save('xp_rules', { latihan: n('x_l'), tryout: n('x_t'), high_score: n('x_h'), high_score_min: n('x_hm'), daily_goal: n('x_d'), streak_bonus: n('x_s'), streak_bonus_days: Math.max(1, n('x_sd')), min_answered_ratio: Math.min(1, Math.max(0, n('x_r'))) })).catch(e => toast(errMsg(e), 'bad'));
   $('#sm').onclick = ev => { if (!(n('m_sb') > n('m_b') && n('m_b') > n('m_c'))) return toast('Ambang harus berurutan: Sangat Baik > Baik > Cukup', 'bad'); busy(ev.currentTarget, () => save('mastery', { sangat_baik: n('m_sb'), baik: n('m_b'), cukup: n('m_c'), min_answered: Math.max(1, n('m_n')) })).catch(e => toast(errMsg(e), 'bad')); };
+  $('#sru').onclick = ev => busy(ev.currentTarget, async () => { await save('question_reuse', { max: Number($('#ru_m').value) }); await loadReuseMax(); }).catch(e => toast(errMsg(e), 'bad'));
+  $('#fru_sd').onclick = async () => { await loadReuseMax(); fixOveruse('SD'); };
+  $('#fru_smp').onclick = async () => { await loadReuseMax(); fixOveruse('SMP'); };
+  $('#swa').onclick = ev => { const text = $('#wa_tpl').value.trim(), link = $('#wa_link').value.trim();
+    if (!/\{username\}/.test(text)) { toast('Pesan harus memuat {username}', 'bad'); return; }
+    if (!/^https?:\/\//.test(link)) { toast('Link aplikasi harus diawali https://', 'bad'); return; }
+    const sender = waNorm($('#wa_sender').value); if (!sender) { toast('Nomor WhatsApp admin belum benar', 'bad'); return; }
+    busy(ev.currentTarget, () => save('wa_akun', { text, link, sender, via: $('#wa_viasel').value })).catch(e => toast(errMsg(e), 'bad')); };
+  $('#rwa').onclick = () => { $('#wa_tpl').value = WA_TEMPLATE_DEFAULT; $('#wa_link').value = WA_LINK_DEFAULT; $('#wa_sender').value = waShow(WA_SENDER_DEFAULT); $('#wa_viasel').value = 'web'; toast('Pesan bawaan dipulihkan. Tekan Simpan pesan untuk menyimpan.', 'ok'); };
   $('#sdv').onclick = ev => busy(ev.currentTarget, () => save('device_policy', { mode: $('#dv_m').value })).catch(e => toast(errMsg(e), 'bad'));
   $('#sl').onclick = ev => busy(ev.currentTarget, () => save('leaderboard', { tiebreak: $('#l_t').value, show_class: $('#l_c').checked })).catch(e => toast(errMsg(e), 'bad'));
   $('#sko').onclick = ev => { const ok = u => /^https:\/\//.test(u); const v = { SD: $('#ko_sd').value.trim(), SMP: $('#ko_smp').value.trim() }; if (!ok(v.SD) || !ok(v.SMP)) return toast('Tautan harus diawali https://', 'bad'); busy(ev.currentTarget, () => save('kisi_official', v)).catch(e => toast(errMsg(e), 'bad')); };
@@ -2343,6 +2648,172 @@ page('/admin/gamifikasi', async () => {
     { id: 'is_active', label: 'Aktif', type: 'check', value: x.is_active }],
     onSave: async v => { let cv; try { cv = JSON.parse(v.criteria_value || '{}'); } catch (e) { throw new Error('Nilai kriteria harus JSON yang valid'); } await q(sb.from('badges').update({ ...v, criteria_value: cv }).eq('id', x.id)); toast('Badge disimpan', 'ok'); route(); } }); });
 });
+
+
+/* =========================================================
+   RAPOR → ringkasan WA ke orang tua
+   ========================================================= */
+async function sendReportWA(rep) {
+  const cfg = await waConfig();
+  const m = modal({ title: '📲 Kirim ringkasan rapor ke orang tua', wide: true, body: `
+    <div class="alert info small" style="margin-top:0">WhatsApp tidak bisa melampirkan file secara otomatis. Simpan rapor sebagai PDF dulu (<b>🖨️ Cetak / Simpan PDF</b> → Simpan sebagai PDF), lalu lampirkan file itu di chat setelah pesan ini terbuka.</div>
+    <div class="field"><label class="f">Nomor WhatsApp orang tua/wali *</label><input class="input" id="rw_no" inputmode="tel" placeholder="08xxxxxxxxxx" value="${esc(waShow(rep.participant.phone))}"><div class="hint" id="rw_hint"></div></div>
+    <div class="field"><label class="f">Isi pesan (boleh diubah)</label><textarea class="input" id="rw_msg" rows="16" style="font-size:13.5px;line-height:1.5">${esc(reportSummaryText(rep))}</textarea></div>`,
+    footer: `<button class="btn ghost" data-c>Tutup</button><button class="btn ghost" id="rw_copy">📋 Salin pesan</button><button class="btn" id="rw_go" style="background:#25D366;border-color:#25D366">📲 Buka WhatsApp</button>` });
+  const el = m.el; el.querySelector('[data-c]').onclick = m.close;
+  const chk = () => { const n = waNorm($('#rw_no', el).value); $('#rw_hint', el).innerHTML = n ? 'Akan dikirim ke <b>+' + n + '</b> lewat ' + (cfg.via === 'app' || waIsMobile() ? 'aplikasi WhatsApp' : 'WhatsApp Web') : 'Boleh diawali 08, 8, atau 62.'; return n; };
+  $('#rw_no', el).oninput = chk; chk();
+  $('#rw_copy', el).onclick = async () => { try { await navigator.clipboard.writeText($('#rw_msg', el).value); toast('Pesan disalin', 'ok'); } catch (e) { toast('Gagal menyalin', 'bad'); } };
+  $('#rw_go', el).onclick = () => { const n = chk(); if (!n) { toast('Isi nomor WhatsApp yang benar dulu', 'bad'); return; }
+    const url = waUrl(n, $('#rw_msg', el).value, cfg.via); const w = window.open(url, 'yge_wa'); if (!w) location.href = url; };
+}
+
+/* =========================================================
+   PENGUMUMAN (admin)
+   ========================================================= */
+const annLocal = d => { if (!d) return ''; const x = new Date(d); const o = new Date(x.getTime() - x.getTimezoneOffset() * 60000); return o.toISOString().slice(0, 16); };
+function annState(a) {
+  const now = Date.now();
+  if (!a.is_active) return '<span class="pill gray">Nonaktif</span>';
+  if (new Date(a.starts_at).getTime() > now) return '<span class="pill warn">Terjadwal</span>';
+  if (a.ends_at && new Date(a.ends_at).getTime() <= now) return '<span class="pill gray">Berakhir</span>';
+  return '<span class="pill ok">Sedang tayang</span>';
+}
+page('/admin/pengumuman', async () => {
+  const c = adminShell('/admin/pengumuman', 'Pengumuman');
+  const L = lvl();
+  const load = async () => {
+    const rows = (await q(sb.from('announcements').select('*').order('starts_at', { ascending: false }))).filter(a => a.education_level === L || (isSuper() && !a.education_level));
+    c.innerHTML = `<div class="row between" style="margin-bottom:14px"><p class="muted" style="margin:0">Pengumuman tampil sebagai banner di <b>Beranda</b> peserta${isSuper() ? '' : ' ' + L} selama periode tayang. Peserta bisa menutupnya; bila pengumuman diubah, banner muncul lagi.</p><button class="btn" id="an_new">＋ Buat pengumuman</button></div>
+      ${rows.length ? `<div class="tbl-wrap"><table class="tbl"><tr><th>Pengumuman</th><th>Untuk</th><th>Periode</th><th>Status</th><th></th></tr>${rows.map(a => `<tr><td><b>${(ANN_TONE[a.tone] || ANN_TONE.info).ic} ${esc(a.title)}</b><div class="small muted">${esc(String(a.body || '').slice(0, 110))}</div></td><td>${a.education_level || 'Semua jenjang'}</td>
+        <td class="small">${fmtDate(a.starts_at)}<br>s.d. ${a.ends_at ? fmtDate(a.ends_at) : 'tanpa batas'}</td><td>${annState(a)}</td>
+        <td style="white-space:nowrap"><button class="btn sm ghost" data-aed="${a.id}">Edit</button> <button class="btn sm ghost" data-adl="${a.id}">🗑</button></td></tr>`).join('')}</table></div>`
+        : emptyHTML('Belum ada pengumuman. Contoh: "Tryout serentak Sabtu pukul 19.00" atau "Ada 20 soal latihan baru".', '📣')}`;
+    $('#an_new').onclick = () => editAnn({ tone: 'info', is_active: true, education_level: L, starts_at: new Date().toISOString() });
+    $$('[data-aed]').forEach(b => b.onclick = () => editAnn(rows.find(a => a.id === b.dataset.aed)));
+    $$('[data-adl]').forEach(b => b.onclick = async () => { if (!await confirmBox('Hapus pengumuman ini?', { danger: true, ok: 'Hapus' })) return; try { await q(sb.from('announcements').delete().eq('id', b.dataset.adl)); toast('Pengumuman dihapus', 'ok'); load(); } catch (e) { toast(errMsg(e), 'bad'); } });
+  };
+  const editAnn = a => formModal({ title: a.id ? 'Edit pengumuman' : 'Buat pengumuman', wide: true, fields: [
+    { id: 'title', label: 'Judul', value: a.title, required: true, placeholder: 'Contoh: Tryout serentak Sabtu, 28 Desember pukul 19.00 WIB' },
+    { id: 'body', label: 'Isi pengumuman', type: 'textarea', rows: 4, value: a.body, placeholder: 'Boleh memakai **tebal** dan *miring*.' },
+    { id: 'tone', label: 'Jenis', type: 'select', options: Object.entries(ANN_TONE).map(([k, t]) => `<option value="${k}" ${a.tone === k ? 'selected' : ''}>${t.ic} ${t.label}</option>`).join('') },
+    ...(isSuper() ? [{ id: 'education_level', label: 'Untuk peserta', type: 'select', options: [['', 'Semua jenjang (SD & SMP)'], ['SD', 'SD/MI saja'], ['SMP', 'SMP/MTs saja']].map(([v, l]) => `<option value="${v}" ${(a.education_level || '') === v ? 'selected' : ''}>${l}</option>`).join('') }] : []),
+    { id: 'link_url', label: 'Tautan tombol (opsional)', value: a.link_url, placeholder: 'https://… atau #/app/tryout', hint: 'Mis. link pendaftaran, link grup, atau halaman tryout.' },
+    { id: 'link_label', label: 'Teks tombol', value: a.link_label, placeholder: 'Ikuti tryout' },
+    { id: 'starts_at', label: 'Mulai tayang', type: 'datetime-local', value: annLocal(a.starts_at), required: true },
+    { id: 'ends_at', label: 'Berhenti tayang (opsional)', type: 'datetime-local', value: annLocal(a.ends_at) },
+    { id: 'is_active', label: 'Aktif', type: 'check', value: a.is_active !== false }],
+    onOpen: el => el.classList.add('fmt-ok'),
+    onSave: async v => {
+      let link = v.link_url; if (link && link.startsWith('#')) link = location.origin + location.pathname + link;
+      if (link && !/^https?:\/\//i.test(link)) throw new Error('Tautan harus diawali https:// atau #/');
+      const row = { title: v.title, body: v.body || '', tone: v.tone, link_url: link || null, link_label: v.link_label, starts_at: fromLocalInput(v.starts_at), ends_at: fromLocalInput(v.ends_at), is_active: v.is_active,
+        education_level: isSuper() ? (v.education_level || null) : L };
+      if (row.ends_at && row.ends_at <= row.starts_at) throw new Error('Waktu berhenti harus setelah waktu mulai');
+      if (a.id) await q(sb.from('announcements').update(row).eq('id', a.id)); else await q(sb.from('announcements').insert(row));
+      toast('Pengumuman disimpan', 'ok'); load();
+    } });
+  try { await load(); } catch (e) { c.innerHTML = errorHTML(e); }
+});
+
+/* =========================================================
+   CADANGAN DATA
+   ========================================================= */
+const BACKUP_TABLES = [
+  ['app_settings', 'Pengaturan'], ['subjects', 'Mata pelajaran'], ['categories', 'Materi & submateri'], ['competencies', 'Kompetensi'],
+  ['frameworks', 'Kerangka TKA'], ['blueprints', 'Kisi-kisi'], ['blueprint_items', 'Butir kisi-kisi'],
+  ['stimuli', 'Stimulus'], ['questions', 'Bank soal'], ['question_ai', 'Draf pembahasan AI'], ['materials', 'Materi (data, tanpa file)'],
+  ['exam_packages', 'Paket latihan & tryout'], ['exam_package_questions', 'Isi soal paket'], ['announcements', 'Pengumuman'],
+  ['learning_groups', 'Kelompok belajar'], ['profiles', 'Akun (tanpa password)'], ['exam_attempts', 'Pengerjaan'], ['exam_answers', 'Jawaban peserta'],
+  ['exam_results', 'Nilai'], ['material_reads', 'Riwayat baca materi'], ['xp_transactions', 'XP'], ['user_streaks', 'Streak'], ['badges', 'Badge'], ['user_badges', 'Badge peserta'], ['learning_goals', 'Target belajar']];
+async function fetchAllRows(table) {
+  const out = []; const size = 1000;
+  for (let from = 0; ; from += size) {
+    const { data, error } = await sb.from(table).select('*').range(from, from + size - 1);
+    if (error) { if (/does not exist|schema cache|permission/i.test(error.message || '')) return null; throw error; }
+    out.push(...data); if (data.length < size) break;
+  }
+  return out;
+}
+page('/admin/cadangan', async () => {
+  const c = adminShell('/admin/cadangan', 'Cadangan Data');
+  let last = null; try { last = localStorage.getItem('yge_backup_last'); } catch (e) { }
+  c.innerHTML = `<div class="grid g2"><div class="card"><h3>💾 Unduh cadangan lengkap</h3>
+      <p class="small muted" style="margin-top:0">Semua data ${isSuper() ? 'SD & SMP' : 'jenjang ' + lvl()} yang bisa Anda akses digabung dalam <b>satu file JSON</b>: bank soal, stimulus, materi & kompetensi, paket, peserta (tanpa password), nilai, dan pengaturan. Simpan file ini di laptop dan Google Drive.</p>
+      <div class="alert info small">Disarankan <b>seminggu sekali</b> dan sebelum perubahan besar (import soal banyak, hapus data). Password peserta tidak ikut tersimpan karena disimpan terenkripsi oleh sistem login. File PDF/gambar materi tetap di penyimpanan Supabase; cadangan menyimpan tautannya.</div>
+      <div class="row"><button class="btn" id="bk_go">⬇️ Unduh cadangan sekarang</button><span class="small muted" id="bk_last">${last ? 'Cadangan terakhir dari perangkat ini: ' + fmtDate(last) : 'Belum pernah mencadangkan dari perangkat ini.'}</span></div>
+      <div id="bk_prog" style="margin-top:12px"></div></div>
+    <div class="card"><h3>🧩 Cadangan bank soal yang bisa diimpor ulang</h3>
+      <p class="small muted" style="margin-top:0">Untuk memulihkan soal, pakai <b>Bank Soal → ⬇️ Ekspor → JSON</b>. File itu bisa diimpor kembali lewat <b>⬆️ Import</b>; soal yang sudah ada otomatis dilewati.</p>
+      <a class="btn ghost" href="#/admin/soal">Buka Bank Soal</a>
+      <h3 style="margin-top:18px">♻️ Memulihkan data lain</h3><p class="small muted" style="margin:0">Pemulihan peserta, nilai, dan paket dari file cadangan lengkap dilakukan bersama Claude/pengembang agar data yang masih ada tidak tertimpa. Simpan file cadangan baik-baik.</p></div></div>`;
+  $('#bk_go').onclick = ev => busy(ev.currentTarget, async () => {
+    const prog = $('#bk_prog'); const data = {}; const counts = [];
+    for (let i = 0; i < BACKUP_TABLES.length; i++) {
+      const [t, label] = BACKUP_TABLES[i];
+      prog.innerHTML = `<div class="small">Mengambil ${esc(label)}… (${i + 1}/${BACKUP_TABLES.length})</div><div class="ib-bar" style="margin-top:6px"><i style="width:${Math.round(i / BACKUP_TABLES.length * 100)}%;background:var(--navy)"></i></div>`;
+      const rows = await fetchAllRows(t); if (rows === null) continue;
+      data[t] = rows; counts.push([label, rows.length]);
+    }
+    const stamp = new Date(); const name = `cadangan-young-gen-educator-${isSuper() ? 'SD-SMP' : lvl()}-${stamp.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })}.json`;
+    downloadBlob(name, new Blob([JSON.stringify({ app: 'young-gen-educator', type: 'full-backup', version: 1, created_at: stamp.toISOString(), scope: isSuper() ? 'SD+SMP' : lvl(), by: S.me.username, counts: Object.fromEntries(counts), tables: data })], { type: 'application/json' }));
+    try { localStorage.setItem('yge_backup_last', stamp.toISOString()); } catch (e) { }
+    $('#bk_last').textContent = 'Cadangan terakhir dari perangkat ini: ' + fmtDate(stamp.toISOString());
+    prog.innerHTML = `<div class="alert ok small">✅ File <b>${esc(name)}</b> sudah diunduh.</div><div class="tbl-wrap"><table class="tbl">${counts.map(([l, n]) => `<tr><td>${esc(l)}</td><td class="num">${fmtNum(n)}</td></tr>`).join('')}</table></div>`;
+  }).catch(e => toast(errMsg(e), 'bad'));
+});
+
+/* =========================================================
+   ANALISIS BUTIR SOAL
+   ========================================================= */
+function itemFlags(x, minN) {
+  const f = [];
+  if (x.n < minN) return [{ k: 'data', t: 'Data belum cukup', c: 'gray', w: 0 }];
+  if (x.type === 'pg' && x.dist) {
+    const key = typeof x.key === 'string' ? x.key : null, kc = key ? (x.dist[key] || 0) : 0;
+    const top = Object.entries(x.dist).filter(([o]) => o !== key).sort((a, b) => b[1] - a[1])[0];
+    if (top && top[1] > kc) f.push({ k: 'kunci', t: `Cek kunci: pilihan ${top[0]} lebih banyak dipilih`, c: 'bad', w: 3 });
+  }
+  if (x.pct <= 25) f.push({ k: 'sulit', t: 'Terlalu sulit', c: 'bad', w: 2 });
+  else if (x.pct >= 90) f.push({ k: 'mudah', t: 'Terlalu mudah', c: 'warn', w: 1 });
+  const lvlOf = x.pct >= 70 ? 'mudah' : x.pct >= 40 ? 'sedang' : 'sulit';
+  if (x.difficulty && x.difficulty !== lvlOf && !(x.difficulty === 'sedang' && x.pct >= 40 && x.pct < 75)) f.push({ k: 'level', t: `Sesuai data: ${DIFF[lvlOf]}`, c: 'info', w: 0.5, lvl: lvlOf });
+  if (!f.length) f.push({ k: 'ok', t: 'Baik', c: 'ok', w: 0 });
+  return f;
+}
+async function itemAnalysis(R, L, subject, onChange) {
+  const m = modal({ title: 'Analisis butir soal — ' + L, wide: true, body: loadingHTML() });
+  const st = { sub: subject || '', flag: '', minN: 10, skip: true };
+  let data = [];
+  const fetchData = async () => { data = await rpc('question_item_stats', { p_level: L, p_subject: st.sub || null, p_skip_testing: st.skip }); };
+  const draw = () => {
+    const rows = data.map(x => ({ ...x, flags: itemFlags(x, st.minN) })).map(x => ({ ...x, w: Math.max(...x.flags.map(f => f.w)) }));
+    const cnt = k => rows.filter(x => x.flags.some(f => f.k === k)).length;
+    const vis = rows.filter(x => !st.flag || x.flags.some(f => f.k === st.flag)).sort((a, b) => b.w - a.w || a.pct - b.pct);
+    const bar = p => `<div class="ib-bar"><i style="width:${p}%;background:${p >= 70 ? '#1f9d55' : p >= 40 ? '#f5b800' : '#d64545'}"></i></div>`;
+    const dist = x => { if (x.type !== 'pg' || !Object.keys(x.dist || {}).length) return ''; const tot = Object.values(x.dist).reduce((a, b) => a + b, 0) || 1; const key = typeof x.key === 'string' ? x.key : '';
+      const top = Object.entries(x.dist).sort((a, b) => b[1] - a[1])[0]?.[0];
+      return `<div class="ib-dist" style="margin-top:4px">${Object.keys(x.dist).sort().map(o => `<span class="${o === key ? 'k' : o === top ? 'hi' : ''}" title="${o === key ? 'Kunci' : ''}">${esc(o)}: ${Math.round(x.dist[o] / tot * 100)}%</span>`).join('')}</div>`; };
+    m.el.querySelector('.mb').innerHTML = `<p class="small muted" style="margin-top:0">Dihitung dari pengerjaan yang <b>sudah selesai</b>. % benar = rata-rata skor tiap soal. Kotak hijau = kunci; merah = pilihan salah yang paling banyak dipilih. Penilaian butir baru dianggap bermakna setelah cukup banyak peserta mengerjakan.</p>
+      <div class="row" style="margin-bottom:10px"><select class="input" id="ia_sub" style="width:180px">${opts(R.subjects, st.sub, { empty: 'Semua mapel' })}</select>
+        <select class="input" id="ia_flag" style="width:220px"><option value="">Semua (${rows.length})</option><option value="kunci" ${st.flag === 'kunci' ? 'selected' : ''}>🔑 Cek kunci (${cnt('kunci')})</option><option value="sulit" ${st.flag === 'sulit' ? 'selected' : ''}>Terlalu sulit (${cnt('sulit')})</option><option value="mudah" ${st.flag === 'mudah' ? 'selected' : ''}>Terlalu mudah (${cnt('mudah')})</option><option value="level" ${st.flag === 'level' ? 'selected' : ''}>Tingkat kesulitan perlu disesuaikan (${cnt('level')})</option><option value="ok" ${st.flag === 'ok' ? 'selected' : ''}>Baik (${cnt('ok')})</option><option value="data" ${st.flag === 'data' ? 'selected' : ''}>Data belum cukup (${cnt('data')})</option></select>
+        <label class="small row" style="gap:6px">Minimal dikerjakan <input class="input" type="number" id="ia_min" value="${st.minN}" min="1" style="width:70px"> peserta</label>
+        <label class="check small"><input type="checkbox" id="ia_skip" ${st.skip ? 'checked' : ''}> Abaikan akun testing</label></div>
+      ${vis.length ? `<div class="tbl-wrap" style="max-height:60vh"><table class="tbl"><tr><th style="width:42%">Soal</th><th>Kesulitan</th><th class="num">Dikerjakan</th><th style="width:130px">% benar</th><th>Catatan</th><th></th></tr>
+        ${vis.map(x => `<tr><td class="small">${esc(x.text)}<div class="tiny muted">${esc(R.S[x.subject_id]?.name || '')} · ${esc(R.catLabel(R.C[x.category_id]))} · ${QTYPE[x.type]}</div>${dist(x)}</td><td class="small">${DIFF[x.difficulty] || '-'}</td><td class="num">${x.n}</td>
+          <td><b>${fmtNum(x.pct)}%</b>${bar(x.pct)}</td><td>${x.flags.map(f => `<span class="pill ${f.c}" style="margin:0 4px 4px 0">${esc(f.t)}</span>`).join('')}</td>
+          <td style="white-space:nowrap"><button class="btn sm ghost" data-iev="${x.id}">Edit</button>${x.flags.find(f => f.k === 'level') ? ` <button class="btn sm ghost" data-ilv="${x.id}" data-v="${x.flags.find(f => f.k === 'level').lvl}" title="Ubah tingkat kesulitan sesuai data">→ ${DIFF[x.flags.find(f => f.k === 'level').lvl]}</button>` : ''}</td></tr>`).join('')}</table></div>`
+        : emptyHTML(data.length ? 'Tidak ada soal untuk filter ini.' : 'Belum ada pengerjaan yang selesai untuk dianalisis.', '📊')}`;
+    $('#ia_sub', m.el).onchange = async e => { st.sub = e.target.value; await reload(); };
+    $('#ia_flag', m.el).onchange = e => { st.flag = e.target.value; draw(); };
+    $('#ia_min', m.el).onchange = e => { st.minN = Math.max(1, Number(e.target.value) || 1); draw(); };
+    $('#ia_skip', m.el).onchange = async e => { st.skip = e.target.checked; await reload(); };
+    $$('[data-iev]', m.el).forEach(b => b.onclick = async () => questionEditor(R, await q(sb.from('questions').select('*').eq('id', b.dataset.iev).single()), async () => { onChange && onChange(); await reload(); }));
+    $$('[data-ilv]', m.el).forEach(b => b.onclick = async () => { try { await q(sb.from('questions').update({ difficulty: b.dataset.v }).eq('id', b.dataset.ilv)); toast('Tingkat kesulitan diubah', 'ok'); onChange && onChange(); await reload(); } catch (e) { toast(errMsg(e), 'bad'); } });
+  };
+  const reload = async () => { m.el.querySelector('.mb').innerHTML = loadingHTML(); try { await fetchData(); draw(); } catch (e) { m.el.querySelector('.mb').innerHTML = errorHTML(e); } };
+  reload();
+}
 
 /* =========================================================
    PESERTA (SD & SMP)
@@ -2405,6 +2876,7 @@ page('/app/beranda', async () => {
     if (d.trend.length) chart($('#tr'), { type: 'line', data: { labels: d.trend.map(t => fmtDate(t.date, false)), datasets: [{ label: 'Nilai', data: d.trend.map(t => t.score), borderColor: '#000080', backgroundColor: 'rgba(0,0,128,.08)', fill: true, tension: .3, pointRadius: 4 }] }, options: { maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } }, plugins: { legend: { display: false }, tooltip: { callbacks: { title: i => d.trend[i[0].dataIndex].title } } } } });
   }
   const gs = $('#gset'); if (gs) gs.onclick = () => goalsModal(goals);
+  showAnnouncements(c);
 });
 function historyTable(h) {
   if (!h.length) return emptyHTML('Belum ada riwayat pengerjaan.');
@@ -2495,13 +2967,14 @@ page('/app/riwayat', async () => {
   const [d, mm] = await Promise.all([rpc('get_my_dashboard'), rpc('get_mastery')]); const st = d.stats || {};
   const allCat = mm.subjects.flatMap(s => s.categories.map(x => ({ ...x, subject: s.subject })));
   const good = allCat.filter(x => ['Sangat Baik', 'Baik'].includes(x.status)), weak = allCat.filter(x => ['Cukup', 'Perlu Ditingkatkan'].includes(x.status));
-  c.innerHTML = `<div class="grid g4"><div class="card stat"><div class="v">${fmtNum(st.latihan || 0)}</div><div class="l">Total latihan</div></div><div class="card stat"><div class="v">${fmtNum(st.tryout || 0)}</div><div class="l">Total tryout</div></div><div class="card stat"><div class="v">${fmtNum(st.soal || 0)}</div><div class="l">Soal dikerjakan</div></div><div class="card stat"><div class="v">${st.akurasi === null || st.akurasi === undefined ? '–' : fmtNum(st.akurasi) + '%'}</div><div class="l">Akurasi jawaban</div></div>
+  c.innerHTML = `<div class="row between" style="margin-bottom:12px"><span class="muted small">Ringkasan seluruh latihan dan tryout yang sudah kamu kerjakan.</span><button class="btn" id="myrpt">📄 Rapor untuk orang tua</button></div><div class="grid g4"><div class="card stat"><div class="v">${fmtNum(st.latihan || 0)}</div><div class="l">Total latihan</div></div><div class="card stat"><div class="v">${fmtNum(st.tryout || 0)}</div><div class="l">Total tryout</div></div><div class="card stat"><div class="v">${fmtNum(st.soal || 0)}</div><div class="l">Soal dikerjakan</div></div><div class="card stat"><div class="v">${st.akurasi === null || st.akurasi === undefined ? '–' : fmtNum(st.akurasi) + '%'}</div><div class="l">Akurasi jawaban</div></div>
     <div class="card stat"><div class="v">${fmtNum(st.rata_rata)}</div><div class="l">Rata-rata nilai</div></div><div class="card stat"><div class="v">${fmtNum(st.tertinggi)}</div><div class="l">Nilai tertinggi</div></div><div class="card stat"><div class="v">${fmtNum(st.pertama)}</div><div class="l">Nilai pertama</div></div><div class="card stat"><div class="v">${fmtNum(d.materials_read)}</div><div class="l">Materi dipelajari</div></div></div>
   <div class="grid g2" style="margin-top:16px"><div class="card"><h3>Perkembangan nilai</h3>${d.trend.length ? '<div class="chart-box"><canvas id="t1"></canvas></div>' : emptyHTML('Belum ada data.')}</div><div class="card"><h3>Rata-rata per mata pelajaran</h3>${d.by_subject.length ? '<div class="chart-box"><canvas id="t2"></canvas></div>' : emptyHTML('Belum ada data.')}</div></div>
   <div class="grid g2" style="margin-top:16px"><div class="card"><h3>✅ Materi yang sudah dikuasai</h3>${good.length ? good.map(x => `<div class="row between" style="padding:6px 0">${esc(x.name)} <span class="small muted">${esc(x.subject)}</span>${statusPill(x.status)}</div>`).join('') : '<p class="muted small">Belum ada (atau data belum cukup).</p>'}</div><div class="card"><h3>📌 Materi yang perlu ditingkatkan</h3>${weak.length ? weak.map(x => `<div class="row between" style="padding:6px 0">${esc(x.name)} <span class="small muted">${esc(x.subject)}</span>${statusPill(x.status)}</div>`).join('') : '<p class="muted small">Tidak ada. Pertahankan!</p>'}</div></div>
   <div class="card" style="margin-top:16px"><h3>Riwayat pengerjaan</h3>${historyTable(d.history)}</div>`;
   if (d.trend.length) chart($('#t1'), { type: 'line', data: { labels: d.trend.map(t => fmtDate(t.date, false)), datasets: [{ label: 'Nilai', data: d.trend.map(t => t.score), borderColor: '#000080', backgroundColor: 'rgba(0,0,128,.08)', fill: true, tension: .3 }] }, options: { maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } }, plugins: { legend: { display: false } } } });
   if (d.by_subject.length) chart($('#t2'), { type: 'bar', data: { labels: d.by_subject.map(s => s.subject), datasets: [{ label: 'Rata-rata', data: d.by_subject.map(s => s.avg), backgroundColor: '#000080', borderRadius: 8 }] }, options: { maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } }, plugins: { legend: { display: false } } } });
+  $('#myrpt').onclick = () => openReport();
 });
 page('/app/profil', async () => {
   const c = stuShell('/app/profil', 'Profil & Badge');
