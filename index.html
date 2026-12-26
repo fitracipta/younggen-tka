@@ -3361,7 +3361,7 @@ async function publicTryoutPage(code, sub) {
       <form id="pt_f" autocomplete="on">
         <div class="field"><label class="f" for="pt_n">Nama lengkap *</label><input class="input" id="pt_n" name="name" autocomplete="name" required maxlength="80" placeholder="Nama sesuai sekolah"></div>
         <div class="field"><label class="f" for="pt_p">Nomor WhatsApp *</label><input class="input" id="pt_p" name="tel" inputmode="tel" autocomplete="tel" required placeholder="08xxxxxxxxxx"><div class="hint">Boleh nomor orang tua. 1 nomor hanya bisa ikut 1 kali.</div></div>
-        <div class="grid g2"><div class="field"><label class="f" for="pt_s">Asal sekolah</label><input class="input" id="pt_s" maxlength="120" placeholder="Opsional"></div>
+        <div class="grid g2"><div class="field"><label class="f" for="pt_s">Asal sekolah *</label><input class="input" id="pt_s" required maxlength="120" placeholder="Contoh: SDN 1 Mempawah"></div>
           <div class="field"><label class="f" for="pt_c">Kelas</label><input class="input" id="pt_c" maxlength="30" placeholder="${info.education_level === 'SMP' ? '9A' : '6A'}"></div></div>
         <label class="check small" style="margin:4px 0 14px"><input type="checkbox" id="pt_ok"> Saya setuju nama &amp; nomor WhatsApp ini disimpan Young Gen Educator untuk mengirim hasil tryout dan informasi belajar melalui WhatsApp.</label>
         <button class="btn block" id="pt_go" type="submit">🚀 Mulai kerjakan sekarang</button>
@@ -3372,6 +3372,7 @@ async function publicTryoutPage(code, sub) {
   const f = $('#pt_f'); if (!f) return;
   f.onsubmit = ev => { ev.preventDefault(); busy($('#pt_go'), async () => {
     if (!$('#pt_ok').checked) throw new Error('Centang persetujuan terlebih dahulu');
+    if ($('#pt_s').value.trim().length < 3) throw new Error('Isi asal sekolah');
     const r = await rpc('public_tryout_start', { p_code: code, p_name: $('#pt_n').value, p_phone: $('#pt_p').value, p_school: $('#pt_s').value, p_class: $('#pt_c').value, p_consent: true });
     try { localStorage.setItem(LS, r.token); } catch (e) { }
     token = r.token; go('#/t/' + code + '/kerjakan');
@@ -3450,7 +3451,7 @@ async function publicSeriesPage(code, sub, itemId) {
   const form = (relog = false) => `<form id="ps_f" autocomplete="on">
       <div class="field"><label class="f" for="ps_n">Nama lengkap *</label><input class="input" id="ps_n" autocomplete="name" required maxlength="80" placeholder="Nama sesuai sekolah"></div>
       <div class="field"><label class="f" for="ps_p">Nomor WhatsApp *</label><input class="input" id="ps_p" inputmode="tel" autocomplete="tel" required placeholder="08xxxxxxxxxx"><div class="hint">Boleh nomor orang tua. 1 nomor = 1 peserta.</div></div>
-      ${relog ? '' : `<div class="grid g2"><div class="field"><label class="f" for="ps_s">Asal sekolah</label><input class="input" id="ps_s" maxlength="120" placeholder="Opsional"></div>
+      ${relog ? '' : `<div class="grid g2"><div class="field"><label class="f" for="ps_s">Asal sekolah *</label><input class="input" id="ps_s" required maxlength="120" placeholder="${info.education_level === 'SMP' ? 'Contoh: SMPN 1 Mempawah' : 'Contoh: SDN 1 Mempawah'}"></div>
         <div class="field"><label class="f" for="ps_c">Kelas</label><input class="input" id="ps_c" maxlength="30" placeholder="${info.education_level === 'SMP' ? '9A' : '6A'}"></div></div>
       <label class="check small" style="margin:4px 0 14px"><input type="checkbox" id="ps_ok"> Saya setuju nama &amp; nomor WhatsApp ini disimpan Young Gen Educator untuk mengirim pengingat jadwal, hasil tryout, dan informasi belajar melalui WhatsApp.</label>`}
       <button class="btn block" id="ps_go" type="submit">${relog ? '🔑 Masuk' : '✍️ Daftar sekarang (gratis)'}</button></form>`;
@@ -3471,6 +3472,7 @@ async function publicSeriesPage(code, sub, itemId) {
   const f = $('#ps_f'); if (!f) return;
   f.onsubmit = ev => { ev.preventDefault(); busy($('#ps_go'), async () => {
     const ok = $('#ps_ok'); if (ok && !ok.checked) throw new Error('Centang persetujuan terlebih dahulu');
+    if ($('#ps_s') && $('#ps_s').value.trim().length < 3) throw new Error('Isi asal sekolah');
     const r = await rpc('public_series_register', { p_code: code, p_name: $('#ps_n').value, p_phone: $('#ps_p').value, p_school: $('#ps_s')?.value || null, p_class: $('#ps_c')?.value || null, p_consent: !!ok?.checked });
     try { localStorage.setItem(LS, r.token); } catch (e) { }
     toast(r.existing ? 'Selamat datang kembali, ' + r.full_name + '!' : 'Pendaftaran berhasil! 🎉', 'ok'); route();
