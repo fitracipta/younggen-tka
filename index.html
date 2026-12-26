@@ -318,6 +318,19 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85
 .ib-bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden;min-width:80px}.ib-bar i{display:block;height:100%}
 .ib-dist{display:flex;gap:4px;flex-wrap:wrap}.ib-dist span{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px}.ib-dist .k{background:#ecfbf2;border-color:#9fe0ba;font-weight:700}.ib-dist .hi{background:#fdecec;border-color:#f3a5a5}
 
+/* ---------- Tryout gratis publik ---------- */
+.pt-wrap{min-height:100vh;padding:28px 14px;background:linear-gradient(180deg,var(--navy) 0 230px,var(--bg) 230px)}
+.pt-card{max-width:560px;margin:0 auto;background:#fff;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,60,.18);overflow:hidden}
+.pt-wrap.wide .pt-card{max-width:880px}
+.pt-head{background:var(--navy);padding:16px 22px;display:flex;align-items:center;gap:12px;color:#fff}.pt-head img{height:44px;width:44px}.pt-head b,.rp-brand b{display:block;font-weight:800;letter-spacing:.5px;line-height:1.1;font-size:17px}
+.rp-brand{display:flex;align-items:center;gap:10px;padding-right:16px;margin-right:4px;border-right:1px solid rgba(255,255,255,.3)}.rp-brand img{height:40px;width:40px}
+.pt-body{padding:22px}.pt-body h1{font-size:1.5rem;margin:10px 0 6px;color:var(--navy)}
+.pt-pill{display:inline-block;background:#f5b800;color:#000050;font-weight:800;font-size:12px;border-radius:999px;padding:4px 12px;letter-spacing:.3px}
+.pt-meta{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}.pt-meta span{background:var(--navy-50);border-radius:10px;padding:6px 10px;font-size:13px}
+.pt-cta{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:14px;border:2px solid #f5b800;background:#fffbea}
+.pt-seat{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:-6px 0 16px}.pt-seat .ib-bar{margin-top:6px;height:9px}.pt-seat .ib-bar i{background:var(--navy)}
+.pt-seat.low{border-color:#f5d36b;background:#fff8e1}.pt-seat.low .ib-bar i{background:#e8a200}.pt-seat.full{border-color:#f3a5a5;background:#fdecec}.pt-seat.full .ib-bar i{background:#d64545}
+
 </style>
 </head>
 <body>
@@ -659,6 +672,7 @@ async function route() {
   if (!configured) return renderSetup();
   const hash = location.hash.replace(/^#/, '') || '/';
   const parts = hash.split('/').filter(Boolean);
+  if (parts[0] === 't' && parts[1]) { try { return await publicTryoutPage(parts[1], parts[2]); } catch (e) { console.error(e); return (app().innerHTML = `<div style="max-width:520px;margin:12vh auto;padding:0 16px">${errorHTML(e)}<a class="btn" href="#/">Ke halaman masuk</a></div>`); } }
   if (!S.me) { const v = await restoreSession(); if (!v) return renderLogin(S.loginNote || ''); }
   if (S.me.must_change_password) return renderForceChange();
   document.body.classList.toggle('mode-sd', S.me.role === 'user' && S.me.education_level === 'SD');
@@ -1060,7 +1074,7 @@ function reportHTML(rep) {
     const mat = (c.materials || []).slice(0, 2).map(m => '📚 ' + esc(m.title)), pk = (c.packages || []).slice(0, 2).map(k => '✏️ ' + esc(k.title));
     return `<li><b>${esc(w.name)}</b> <span class="muted">(${esc(w.subject)}, akurasi ${fmtNum(w.accuracy)}%)</span>${mat.length || pk.length ? `<div class="small">Disarankan: ${[...mat, ...pk].join(' · ')}</div>` : ''}</li>`; }).join('');
   return `<div class="rp">
-    <div class="rp-head"><img src="${LOGO_FULL}" alt="Young-Gen Educator"><div><h1>Rapor Perkembangan Belajar</h1><div>Persiapan Tes Kemampuan Akademik (TKA) · ${jen}</div></div></div>
+    <div class="rp-head"><div class="rp-brand"><img src="${LOGO_ICON}" alt=""><div><b>YOUNG-GEN</b><b>EDUCATOR</b></div></div><div><h1>Rapor Perkembangan Belajar</h1><div>Persiapan Tes Kemampuan Akademik (TKA) · ${jen}</div></div></div>
     <table class="rp-id"><tr><td>Nama peserta</td><td><b>${esc(p.full_name)}</b></td><td>Periode</td><td>${s.from ? fmtDate(s.from, false) + ' – ' + fmtDate(s.to, false) : '–'}</td></tr>
       <tr><td>Kelas</td><td>${esc(p.class_name || '–')}</td><td>Dicetak</td><td>${fmtDate(rep.generated_at, false)}</td></tr></table>
     <h2>1. Ringkasan</h2>
@@ -1116,7 +1130,7 @@ function adminNav() {
     { sec: 'Peserta' }, { href: '/admin/peserta', icon: '👥', label: 'Peserta & Kelompok' },
     { sec: 'Konten' }, { href: '/admin/kisi', icon: '🏛️', label: 'Kerangka TKA' }, { href: '/admin/struktur', icon: '🗂️', label: 'Mapel & Kompetensi' },
     { href: '/admin/materi', icon: '📚', label: 'Materi' }, { href: '/admin/stimulus', icon: '📄', label: 'Stimulus' },
-    { href: '/admin/soal', icon: '❓', label: 'Bank Soal' }, { href: '/admin/paket', icon: '🧾', label: 'Latihan & Tryout' }, { href: '/admin/pengumuman', icon: '📣', label: 'Pengumuman' },
+    { href: '/admin/soal', icon: '❓', label: 'Bank Soal' }, { href: '/admin/paket', icon: '🧾', label: 'Latihan & Tryout' }, { href: '/admin/pengumuman', icon: '📣', label: 'Pengumuman' }, { href: '/admin/tryout-gratis', icon: '🌐', label: 'Tryout Gratis' },
     { sec: 'Evaluasi' }, { href: '/admin/hasil', icon: '📝', label: 'Hasil Pengerjaan' },
     { href: '/admin/analisis', icon: '🧠', label: 'Analisis Kemampuan' }, { href: '/admin/leaderboard', icon: '🏆', label: 'Leaderboard' },
     { sec: 'Sistem' }];
@@ -2374,10 +2388,11 @@ page('/admin/paket', async () => {
     const rows = pk.filter(p => p.kind === tab);
     $('#pw').innerHTML = rows.length ? `<div class="tbl-wrap"><table class="tbl"><tr><th>Paket</th><th>Mapel</th><th class="num">Soal</th><th>Durasi</th><th>Jadwal</th><th class="num">Dikerjakan</th><th>Status</th><th></th></tr>
       ${rows.map(p => `<tr><td><b>${esc(p.title)}</b><div class="tiny muted">${p.shuffle_questions ? 'acak soal · ' : ''}${p.shuffle_options ? 'acak pilihan · ' : ''}${p.max_attempts ? 'maks ' + p.max_attempts + 'x · ' : ''}${p.show_review ? 'pembahasan tampil' : 'pembahasan disembunyikan'}</div></td><td class="small">${esc(R.S[p.subject_id]?.name || 'Campuran')}<div class="muted">${esc(R.catLabel(R.C[p.category_id]))}</div></td><td class="num">${qc[p.id] || 0}</td><td>${p.duration_minutes ? p.duration_minutes + ' mnt' : 'Tanpa batas'}</td><td class="small">${p.start_at ? fmtDate(p.start_at) : 'Kapan saja'}${p.end_at ? '<br>s.d. ' + fmtDate(p.end_at) : ''}</td><td class="num">${rc[p.id] || 0}</td><td>${st[p.status]}</td>
-      <td style="white-space:nowrap"><button class="btn sm" data-qs="${p.id}">Soal</button> <button class="btn sm ghost" data-ed="${p.id}">Atur</button> <button class="btn sm ghost" data-lb="${p.id}">🏆</button> <button class="btn sm ghost" data-dl="${p.id}">🗑</button></td></tr>`).join('')}</table></div>`
+      <td style="white-space:nowrap"><button class="btn sm" data-qs="${p.id}">Soal</button> <button class="btn sm ghost" data-ed="${p.id}">Atur</button> <button class="btn sm ghost" data-lb="${p.id}">🏆</button> ${p.public_enabled ? `<button class="btn sm ghost" data-pub="${p.id}" title="Link tryout gratis publik">🌐 Link</button> ` : ''}<button class="btn sm ghost" data-dl="${p.id}">🗑</button></td></tr>`).join('')}</table></div>`
       : emptyHTML(`Belum ada paket ${KIND[tab].toLowerCase()}.`, '🧾');
     $$('[data-ed]').forEach(b => b.onclick = () => pkgEditor(R, pk.find(p => p.id === b.dataset.ed)));
     $$('[data-qs]').forEach(b => b.onclick = () => pkgQuestions(R, pk.find(p => p.id === b.dataset.qs)));
+    $$('[data-pub]').forEach(b => b.onclick = () => ptShare(pk.find(p => p.id === b.dataset.pub)));
     $$('[data-lb]').forEach(b => b.onclick = () => { sessionStorage.setItem('yge_lb_pkg', b.dataset.lb); go('#/admin/leaderboard'); });
     $$('[data-dl]').forEach(b => b.onclick = async () => { if (!await confirmBox(`Hapus paket ini? ${rc[b.dataset.dl] ? `<b>${rc[b.dataset.dl]} hasil pengerjaan</b> pada paket ini juga akan terhapus. Pertimbangkan mengubah status menjadi Arsip.` : ''}`, { danger: true, ok: 'Hapus' })) return; try { await q(sb.from('exam_packages').delete().eq('id', b.dataset.dl)); toast('Paket dihapus', 'ok'); route(); } catch (e) { toast(errMsg(e), 'bad'); } });
   };
@@ -2404,9 +2419,21 @@ function pkgEditor(R, p) {
     { id: 'shuffle_options', label: 'Acak pilihan jawaban', type: 'check', value: p.shuffle_options },
     { id: 'show_review', label: 'Tampilkan pembahasan setelah selesai', type: 'check', value: p.show_review },
     { type: 'html', html: '</div>' },
-    { id: 'status', label: 'Status publikasi', type: 'select', options: ['draft', 'published', 'archived'].map(s => `<option value="${s}" ${s === p.status ? 'selected' : ''}>${{ draft: 'Draf (belum tampil)', published: 'Terbit (tampil ke peserta)', archived: 'Arsip (disembunyikan)' }[s]}</option>`).join('') }],
+    { id: 'status', label: 'Status publikasi', type: 'select', options: ['draft', 'published', 'archived'].map(s => `<option value="${s}" ${s === p.status ? 'selected' : ''}>${{ draft: 'Draf (belum tampil)', published: 'Terbit (tampil ke peserta)', archived: 'Arsip (disembunyikan)' }[s]}</option>`).join('') },
+    { type: 'html', html: `<div class="card flat" style="background:var(--navy-50);border:0;margin:14px 0 4px"><b>🌐 Tryout gratis publik</b><div class="small muted">Bisa dikerjakan siapa saja lewat link khusus, <b>tanpa login</b>. Peserta cukup mengisi nama &amp; nomor WA. Hasilnya muncul di menu <b>Tryout Gratis</b>. Paket boleh tetap berstatus Draf agar tidak muncul untuk anggota.</div></div>` },
+    { type: 'html', html: '<div class="grid g3">' },
+    { id: 'public_enabled', label: 'Aktifkan link tryout gratis', type: 'check', value: p.public_enabled },
+    { id: 'public_review', label: 'Tampilkan pembahasan setelah selesai', type: 'check', value: p.public_review !== false },
+    { id: 'public_max', label: 'Kuota peserta', type: 'number', value: p.public_max || 50, hint: 'Bawaan 50. Saran maks. ±300 per tryout (lihat menu Tryout Gratis). 1 nomor WA = 1 kali ikut.' },
+    { type: 'html', html: '</div><div class="grid g2">' },
+    { id: 'public_cta_text', label: 'Ajakan di halaman hasil', value: p.public_cta_text || 'Mau latihan lebih banyak? Dapatkan akses lengkap latihan & tryout TKA di aplikasi Young Gen Educator!', },
+    { id: 'public_cta_url', label: 'Link tombol ajakan', value: p.public_cta_url, placeholder: 'https://lynk.id/…', hint: 'Kosongkan = tombol chat WA admin.' },
+    { type: 'html', html: '</div>' }],
     onSave: async v => {
       v.start_at = fromLocalInput(v.start_at); v.end_at = fromLocalInput(v.end_at); v.difficulty = v.difficulty || null; v.score_scale = 100;
+      if (v.public_cta_url && !/^https?:\/\//i.test(v.public_cta_url)) throw new Error('Link tombol ajakan harus diawali https://');
+      v.public_max = Math.min(5000, Math.max(1, Number(v.public_max) || 50));
+      if (v.public_enabled && !p.public_code) v.public_code = ptSlug(v.title);
       if (v.start_at && v.end_at && new Date(v.end_at) <= new Date(v.start_at)) throw new Error('Jadwal berakhir harus lebih akhir daripada jadwal mulai. Periksa tanggal & jam (perhatikan urutan bulan/tanggal di browser Anda), atau kosongkan keduanya agar paket bisa dikerjakan kapan saja.');
       if (v.duration_minutes !== null && (v.duration_minutes < 1 || v.duration_minutes > 600)) throw new Error('Durasi harus antara 1 dan 600 menit, atau dikosongkan.');
       if (v.max_attempts !== null && v.max_attempts < 1) throw new Error('Batas pengerjaan minimal 1, atau dikosongkan.');
@@ -2815,6 +2842,72 @@ async function itemAnalysis(R, L, subject, onChange) {
   reload();
 }
 
+
+/* =========================================================
+   TRYOUT GRATIS PUBLIK (admin)
+   ========================================================= */
+function ptSlug(title) {
+  const base = String(title || 'tryout').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 28) || 'tryout';
+  return (base.length < 4 ? 'tryout-' + base : base) + '-' + Math.random().toString(36).slice(2, 6);
+}
+const ptLink = p => location.origin + location.pathname + '#/t/' + p.public_code;
+async function ptShare(p) {
+  const link = ptLink(p);
+  const text = `🎯 *TRYOUT TKA GRATIS* — ${p.title}\n\nYuk ukur kemampuanmu menghadapi TKA ${p.education_level === 'SMP' ? 'SMP/MTs' : 'SD/MI'}! Langsung kerjakan tanpa daftar akun, cukup isi nama & nomor WA.\n\n${p.duration_minutes ? `⏱️ Durasi ${p.duration_minutes} menit\n` : ''}📊 Nilai & peringkat langsung keluar setelah selesai\n\n👉 Kerjakan di sini: ${link}\n\nAjak teman-temanmu juga ya! 💪\n— Young Gen Educator`;
+  const m = modal({ title: '🌐 Link tryout gratis', wide: true, body: `
+    <div class="field"><label class="f">Link untuk dibagikan</label><div class="row"><input class="input grow" id="pl_link" value="${esc(link)}" readonly><button class="btn" id="pl_copy">📋 Salin</button><a class="btn ghost" href="${esc(link)}" target="_blank" rel="noopener">Buka</a></div>
+      <div class="hint">Siapa pun yang membuka link ini bisa langsung mengerjakan tanpa login. Satu nomor WA hanya bisa ikut 1 kali.</div></div>
+    <div class="field"><label class="f">Teks ajakan (untuk status WA, grup, atau caption IG)</label><textarea class="input" id="pl_txt" rows="10" style="font-size:13.5px;line-height:1.5">${esc(text)}</textarea></div>
+    ${p.status === 'published' ? '' : '<div class="alert info small" style="margin:0">Paket ini berstatus <b>' + esc(p.status) + '</b>, jadi tidak muncul di daftar tryout anggota. Link gratis tetap bisa dipakai.</div>'}`,
+    footer: `<button class="btn ghost" data-c>Tutup</button><button class="btn ghost" id="pl_ct">📋 Salin teks ajakan</button><a class="btn" style="background:#25D366;border-color:#25D366" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(text)}">📲 Bagikan ke WhatsApp</a>` });
+  const el = m.el; el.querySelector('[data-c]').onclick = m.close;
+  const cp = async v => { try { await navigator.clipboard.writeText(v); toast('Disalin', 'ok'); } catch (e) { toast('Gagal menyalin', 'bad'); } };
+  $('#pl_copy', el).onclick = () => cp(link); $('#pl_ct', el).onclick = () => cp($('#pl_txt', el).value);
+}
+page('/admin/tryout-gratis', async ([pid]) => {
+  const c = adminShell('/admin/tryout-gratis', 'Tryout Gratis ' + lvl());
+  const L = lvl();
+  const pk = await q(sb.from('exam_packages').select('*').eq('education_level', L).eq('public_enabled', true).order('created_at', { ascending: false }));
+  if (!pk.length) { c.innerHTML = emptyHTML('Belum ada tryout gratis. Buka <b>Latihan & Tryout → Atur</b> pada sebuah paket, lalu centang <b>Aktifkan link tryout gratis</b>.', '🌐') + '<div style="text-align:center"><a class="btn" href="#/admin/paket">Buka Latihan & Tryout</a></div>'; return; }
+  let cur = pk.find(p => p.id === pid) || pk[0];
+  const load = async () => {
+    const rows = await q(sb.from('public_attempts').select('id,full_name,phone,school,class_name,status,score,total_questions,total_correct,duration_seconds,started_at,submitted_at').eq('package_id', cur.id).order('score', { ascending: false, nullsFirst: false }).limit(5000));
+    const done = rows.filter(r => r.status === 'submitted'), avg = done.length ? done.reduce((a, r) => a + Number(r.score || 0), 0) / done.length : null;
+    let rank = 0, last = null;
+    c.innerHTML = `<div class="row between" style="margin-bottom:12px"><select class="input" id="tg_pk" style="max-width:420px">${pk.map(p => `<option value="${p.id}" ${p.id === cur.id ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select>
+        <div class="row"><button class="btn ghost" id="tg_link">🌐 Link & bagikan</button><button class="btn ghost" id="tg_csv">⬇️ Unduh CSV</button><button class="btn ghost" id="tg_re">↻ Muat ulang</button></div></div>
+      <div class="grid g4" style="margin-bottom:14px"><div class="card stat"><div class="v">${fmtNum(rows.length)}</div><div class="l">Peserta mendaftar</div></div><div class="card stat"><div class="v">${fmtNum(done.length)}</div><div class="l">Selesai mengerjakan</div></div>
+        <div class="card stat"><div class="v">${avg == null ? '–' : fmtNum(Math.round(avg * 10) / 10)}</div><div class="l">Rata-rata nilai</div></div><div class="card stat"><div class="v">${fmtNum(rows.length)}<span style="font-size:.9rem;opacity:.7">/${fmtNum(cur.public_max)}</span></div><div class="l">Kursi terisi</div><div class="ib-bar" style="margin-top:6px"><i style="width:${Math.min(100, Math.round(rows.length / cur.public_max * 100))}%;background:${rows.length >= cur.public_max ? '#d64545' : '#000080'}"></i></div></div></div>
+      <div class="card" style="margin-bottom:14px"><div class="row between"><div><b>Kuota peserta tryout ini</b><div class="small muted">Bila kuota penuh, pendaftaran otomatis ditutup. Saran: 50–300 peserta per tryout dengan paket gratis Supabase.</div></div>
+        <div class="row"><input class="input" type="number" id="tg_max" min="1" max="5000" value="${cur.public_max}" style="width:110px"><button class="btn" id="tg_maxs">Simpan kuota</button></div></div></div>
+      ${rows.length ? `<div class="tbl-wrap"><table class="tbl"><tr><th class="num">#</th><th>Nama</th><th>No. WA</th><th>Sekolah · Kelas</th><th class="num">Nilai</th><th class="num">Benar</th><th>Durasi</th><th>Waktu</th><th></th></tr>
+        ${rows.map(r => { if (r.status === 'submitted' && r.score !== last) { rank = done.indexOf(r) + 1; last = r.score; }
+          return `<tr><td class="num">${r.status === 'submitted' ? rank : '–'}</td><td><b>${esc(r.full_name)}</b></td><td class="small">+${esc(r.phone)}</td><td class="small">${esc([r.school, r.class_name].filter(Boolean).join(' · ') || '–')}</td>
+          <td class="num">${r.status === 'submitted' ? `<b>${fmtNum(r.score)}</b>` : '<span class="pill gray">Mengerjakan</span>'}</td><td class="num">${r.status === 'submitted' ? `${r.total_correct}/${r.total_questions}` : '–'}</td>
+          <td class="small">${r.duration_seconds != null ? fmtDur(r.duration_seconds) : '–'}</td><td class="small">${fmtDate(r.submitted_at || r.started_at)}</td>
+          <td style="white-space:nowrap"><button class="btn sm ghost" data-twa="${r.id}" title="Kirim hasil & info via WhatsApp">📲 WA</button> <button class="btn sm ghost" data-tdl="${r.id}" title="Hapus">🗑</button></td></tr>`; }).join('')}</table></div>`
+        : emptyHTML('Belum ada yang mengerjakan. Bagikan link tryout gratis ini.', '📭')}
+      <p class="small muted">Nomor WA dikumpulkan dengan persetujuan peserta untuk mengirim hasil & info tryout. Kirim pesan seperlunya agar tidak dianggap spam.</p>`;
+    $('#tg_pk').onchange = e => { cur = pk.find(p => p.id === e.target.value); load(); };
+    $('#tg_link').onclick = () => ptShare(cur); $('#tg_re').onclick = load;
+    $('#tg_maxs').onclick = ev => busy(ev.currentTarget, async () => { const n = Math.round(Number($('#tg_max').value));
+      if (!(n >= 1 && n <= 5000)) throw new Error('Kuota harus antara 1 dan 5000');
+      if (n < rows.length && !await confirmBox(`Sudah ada ${rows.length} pendaftar. Kuota ${n} membuat pendaftaran baru langsung ditutup. Lanjutkan?`, { ok: 'Simpan' })) return;
+      await q(sb.from('exam_packages').update({ public_max: n }).eq('id', cur.id)); cur.public_max = n; toast('Kuota disimpan: ' + n + ' peserta', 'ok'); load(); }).catch(e => toast(errMsg(e), 'bad'));
+    $('#tg_csv').onclick = () => exportCSV('tryout-gratis-' + cur.public_code, rows, [
+      { label: 'Peringkat', get: r => r.status === 'submitted' ? done.indexOf(r) + 1 : '' }, { label: 'Nama', key: 'full_name' }, { label: 'No WA', get: r => "'" + r.phone },
+      { label: 'Sekolah', key: 'school' }, { label: 'Kelas', key: 'class_name' }, { label: 'Status', get: r => r.status === 'submitted' ? 'Selesai' : 'Mengerjakan' },
+      { label: 'Nilai', key: 'score' }, { label: 'Benar', key: 'total_correct' }, { label: 'Jumlah soal', key: 'total_questions' }, { label: 'Durasi (detik)', key: 'duration_seconds' },
+      { label: 'Mulai', get: r => fmtDate(r.started_at) }, { label: 'Selesai', get: r => r.submitted_at ? fmtDate(r.submitted_at) : '' }]);
+    $$('[data-twa]').forEach(b => b.onclick = async () => { const r = rows.find(x => x.id === b.dataset.twa); const cfg = await waConfig();
+      const msg = `Halo, ${r.full_name}! 👋\n\nTerima kasih sudah ikut *${cur.title}* (Tryout TKA gratis) dari Young Gen Educator.\n\n${r.status === 'submitted' ? `📊 Nilaimu: *${fmtNum(r.score)}* (benar ${r.total_correct} dari ${r.total_questions} soal)\n🏆 Peringkat: ${done.indexOf(r) + 1} dari ${done.length} peserta\n\n` : ''}Mau latihan lebih banyak dengan soal-soal sesuai kisi-kisi TKA, pembahasan lengkap, dan analisis kemampuan per materi? Balas pesan ini untuk info akun lengkap Young Gen Educator ya. 😊\n\nSalam,\n*Admin Young Gen Educator*`;
+      const url = waUrl(r.phone, msg, cfg.via); const w = window.open(url, 'yge_wa'); if (!w) location.href = url; });
+    $$('[data-tdl]').forEach(b => b.onclick = async () => { if (!await confirmBox('Hapus data peserta tryout gratis ini? Nomor WA tersebut bisa ikut lagi.', { danger: true, ok: 'Hapus' })) return;
+      try { await q(sb.from('public_attempts').delete().eq('id', b.dataset.tdl)); toast('Dihapus', 'ok'); load(); } catch (e) { toast(errMsg(e), 'bad'); } });
+  };
+  try { await load(); } catch (e) { c.innerHTML = errorHTML(e); }
+});
+
 /* =========================================================
    PESERTA (SD & SMP)
    ========================================================= */
@@ -2996,14 +3089,21 @@ page('/app/ujian', async ([attemptId]) => {
   app().innerHTML = loadingHTML('Menyiapkan soal…');
   const d = await rpc('get_attempt', { p_attempt: attemptId });
   if (d.status === 'submitted') return go('#/app/hasil/' + attemptId);
-  const LS = 'yge_att_' + attemptId;
+  runExam(d, { id: attemptId, key: 'yge_att_' + attemptId,
+    save: answers => rpc('save_answers', { p_attempt: attemptId, p_answers: answers }),
+    submit: all => rpc('submit_attempt', { p_attempt: attemptId, p_answers: all }),
+    done: () => go('#/app/hasil/' + attemptId) });
+});
+/* Layar pengerjaan bersama (anggota & tryout gratis publik) */
+function runExam(d, api) {
+  const LS = api.key;
   let local = {}; try { local = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { }
   const answers = {}; Object.entries(d.answers || {}).forEach(([k, v]) => answers[k] = { answer: v.answer, flagged: v.flagged });
   const dirty = new Set(local.dirty || []);
   dirty.forEach(k => { if (local.answers?.[k]) answers[k] = local.answers[k]; });   // pulihkan jawaban yang belum tersinkron
   const offset = Date.parse(d.server_now) - Date.now();
   const deadline = d.deadline_at ? Date.parse(d.deadline_at) - offset : null;
-  EXAM = { id: attemptId, d, answers, dirty, idx: Number(local.idx || 0), saving: false, submitted: false, timers: [] };
+  EXAM = { id: api.id, d, answers, dirty, idx: Number(local.idx || 0), saving: false, submitted: false, timers: [] };
   if (EXAM.idx >= d.questions.length) EXAM.idx = 0;
   const persist = () => localStorage.setItem(LS, JSON.stringify({ answers: EXAM.answers, dirty: [...EXAM.dirty], idx: EXAM.idx }));
   const qs = d.questions, L = 'ABCDEFGHIJ';
@@ -3052,7 +3152,7 @@ page('/app/ujian', async ([attemptId]) => {
     if (EXAM.saving || !EXAM.dirty.size || EXAM.submitted) return;
     EXAM.saving = true; const keys = [...EXAM.dirty]; const snap = JSON.stringify(keys.map(k => EXAM.answers[k]));
     try {
-      await rpc('save_answers', { p_attempt: EXAM.id, p_answers: Object.fromEntries(keys.map(k => [k, { answer: EXAM.answers[k]?.answer ?? null, flagged: !!EXAM.answers[k]?.flagged }])) });
+      await api.save(Object.fromEntries(keys.map(k => [k, { answer: EXAM.answers[k]?.answer ?? null, flagged: !!EXAM.answers[k]?.flagged }])));
       if (JSON.stringify(keys.map(k => EXAM.answers[k])) === snap) keys.forEach(k => EXAM.dirty.delete(k));
       persist(); $('#si') && ($('#si').textContent = '✓ Tersimpan ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
     } catch (e) {
@@ -3072,7 +3172,7 @@ page('/app/ujian', async ([attemptId]) => {
     const over = modal({ title: auto ? 'Waktu habis' : 'Mengumpulkan…', body: loadingHTML('Menyimpan dan menilai jawaban…') });
     over.el.querySelector('[data-x]').remove();
     for (let i = 0; i < 4; i++) {
-      try { await rpc('submit_attempt', { p_attempt: EXAM.id, p_answers: all }); localStorage.removeItem(LS); over.close(); go('#/app/hasil/' + EXAM.id); return; }
+      try { await api.submit(all); localStorage.removeItem(LS); over.close(); api.done(); return; }
       catch (e) { if (i === 3) { over.close(); EXAM.submitted = false; toast('Gagal mengumpulkan: ' + errMsg(e) + '. Jawaban tetap aman di perangkat — coba lagi.', 'bad'); } else await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
     }
   };
@@ -3092,7 +3192,8 @@ page('/app/ujian', async ([attemptId]) => {
   window.addEventListener('hashchange', leave);
   window.onbeforeunload = () => { if (EXAM && !EXAM.submitted && EXAM.dirty.size) { save(); return 'Jawaban sedang disimpan'; } };
   drawQ(true);
-});
+}
+
 
 /* ---------- HASIL ---------- */
 page('/app/hasil', async ([attemptId]) => {
@@ -3110,6 +3211,79 @@ page('/app/hasil', async ([attemptId]) => {
     <h2>Pembahasan</h2>${reviewHTML(rv)}`;
   $('#lbb').onclick = () => { sessionStorage.setItem('yge_lb_pkg', rv.package.id); go('#/app/leaderboard'); };
 });
+
+
+/* =========================================================
+   TRYOUT GRATIS PUBLIK — #/t/<kode>  (tanpa login)
+   ========================================================= */
+async function publicTryoutPage(code, sub) {
+  window.onbeforeunload = null;
+  const LS = 'yge_pt_' + code; let token = null; try { token = localStorage.getItem(LS); } catch (e) { }
+  app().innerHTML = loadingHTML('Memuat tryout…');
+  const info = await rpc('public_tryout_info', { p_code: code });
+  document.body.classList.toggle('mode-sd', info.education_level === 'SD'); document.body.classList.toggle('mode-smp', info.education_level === 'SMP');
+  document.title = info.title + ' — Tryout TKA Gratis · Young Gen Educator';
+  const jen = info.education_level === 'SMP' ? 'SMP/MTs' : 'SD/MI';
+  if (token && sub === 'kerjakan') {
+    const d = await rpc('public_tryout_get', { p_token: token });
+    if (d.status === 'submitted') return go('#/t/' + code + '/hasil');
+    return runExam(d, { id: token, key: 'yge_pt_att_' + token,
+      save: answers => rpc('public_tryout_save', { p_token: token, p_answers: answers }),
+      submit: all => rpc('public_tryout_submit', { p_token: token, p_answers: all }),
+      done: () => go('#/t/' + code + '/hasil') });
+  }
+  if (token && sub === 'hasil') return publicTryoutResult(code, token, info);
+  // halaman depan
+  let state = null; if (token) { try { state = (await rpc('public_tryout_get', { p_token: token })).status; } catch (e) { token = null; try { localStorage.removeItem(LS); } catch (x) { } } }
+  const closed = (info.end_at && Date.parse(info.end_at) < Date.parse(info.server_now)), notYet = info.start_at && Date.parse(info.start_at) > Date.parse(info.server_now);
+  app().innerHTML = `<div class="pt-wrap"><div class="pt-card">
+    <div class="pt-head"><img src="${LOGO_ICON}" alt=""><div><b>YOUNG-GEN</b><b>EDUCATOR</b></div></div>
+    <div class="pt-body"><span class="pt-pill">TRYOUT TKA GRATIS · ${jen}</span><h1>${esc(info.title)}</h1>
+      ${info.description ? `<div class="rich muted">${rich(info.description)}</div>` : ''}
+      <div class="pt-meta">${info.subject ? `<span>📚 ${esc(info.subject)}</span>` : ''}<span>📝 ${info.question_count} soal</span><span>⏱️ ${info.duration_minutes ? info.duration_minutes + ' menit' : 'tanpa batas waktu'}</span><span>🏆 Nilai &amp; peringkat langsung keluar</span></div>
+      ${info.max ? `<div class="pt-seat ${info.full ? 'full' : info.max - info.used <= Math.max(5, info.max * .2) ? 'low' : ''}"><div class="row between"><b>${info.full ? 'Kursi sudah penuh' : `🔥 Sisa ${fmtNum(info.max - info.used)} kursi`}</b><span class="small">${fmtNum(info.used)}/${fmtNum(info.max)} terisi</span></div><div class="ib-bar"><i style="width:${Math.min(100, Math.round(info.used / info.max * 100))}%"></i></div></div>` : ''}
+      ${state === 'in_progress' ? `<div class="alert info">Kamu sudah mulai mengerjakan tryout ini di perangkat ini.</div><a class="btn block" href="#/t/${esc(code)}/kerjakan">▶ Lanjutkan mengerjakan</a>`
+      : state === 'submitted' ? `<div class="alert ok">Kamu sudah menyelesaikan tryout ini.</div><a class="btn block" href="#/t/${esc(code)}/hasil">📊 Lihat hasil & pembahasan</a>`
+      : closed ? '<div class="alert warn">Tryout ini sudah ditutup.</div>' : notYet ? `<div class="alert info">Tryout dibuka ${fmtDate(info.start_at)}.</div>` : info.full ? '<div class="alert warn">Kuota peserta tryout gratis ini sudah penuh.</div>' : `
+      <form id="pt_f" autocomplete="on">
+        <div class="field"><label class="f" for="pt_n">Nama lengkap *</label><input class="input" id="pt_n" name="name" autocomplete="name" required maxlength="80" placeholder="Nama sesuai sekolah"></div>
+        <div class="field"><label class="f" for="pt_p">Nomor WhatsApp *</label><input class="input" id="pt_p" name="tel" inputmode="tel" autocomplete="tel" required placeholder="08xxxxxxxxxx"><div class="hint">Boleh nomor orang tua. 1 nomor hanya bisa ikut 1 kali.</div></div>
+        <div class="grid g2"><div class="field"><label class="f" for="pt_s">Asal sekolah</label><input class="input" id="pt_s" maxlength="120" placeholder="Opsional"></div>
+          <div class="field"><label class="f" for="pt_c">Kelas</label><input class="input" id="pt_c" maxlength="30" placeholder="${info.education_level === 'SMP' ? '9A' : '6A'}"></div></div>
+        <label class="check small" style="margin:4px 0 14px"><input type="checkbox" id="pt_ok"> Saya setuju nama &amp; nomor WhatsApp ini disimpan Young Gen Educator untuk mengirim hasil tryout dan informasi belajar melalui WhatsApp.</label>
+        <button class="btn block" id="pt_go" type="submit">🚀 Mulai kerjakan sekarang</button>
+      </form>
+      <p class="tiny muted" style="margin-top:10px">Kerjakan dengan jujur, ya. Waktu berjalan setelah tombol Mulai ditekan. Jawaban tersimpan otomatis.</p>`}
+      <p class="small muted" style="text-align:center;margin:18px 0 0">Nilai tryout ini adalah skor latihan internal, bukan nilai resmi TKA.<br>Sudah punya akun Young Gen Educator? <a href="#/">Masuk di sini</a></p>
+    </div></div></div>`;
+  const f = $('#pt_f'); if (!f) return;
+  f.onsubmit = ev => { ev.preventDefault(); busy($('#pt_go'), async () => {
+    if (!$('#pt_ok').checked) throw new Error('Centang persetujuan terlebih dahulu');
+    const r = await rpc('public_tryout_start', { p_code: code, p_name: $('#pt_n').value, p_phone: $('#pt_p').value, p_school: $('#pt_s').value, p_class: $('#pt_c').value, p_consent: true });
+    try { localStorage.setItem(LS, r.token); } catch (e) { }
+    token = r.token; go('#/t/' + code + '/kerjakan');
+  }).catch(e => toast(errMsg(e), 'bad')); };
+}
+async function publicTryoutResult(code, token, info) {
+  const rv = await rpc('public_tryout_review', { p_token: token });
+  const r = rv.result, sc = Number(r.score), jen = info.education_level === 'SMP' ? 'SMP/MTs' : 'SD/MI';
+  const msg = sc >= 85 ? 'Luar biasa! Kamu sudah sangat siap 🌟' : sc >= 70 ? 'Bagus! Sedikit lagi menuju sangat baik 💪' : sc >= 55 ? 'Lumayan! Terus berlatih, ya 📚' : 'Jangan menyerah! Yuk perbanyak latihan 💡';
+  const link = location.origin + location.pathname + '#/t/' + code;
+  const ctaUrl = rv.package.cta_url || ('https://api.whatsapp.com/send?phone=' + WA_ADMIN + '&text=' + encodeURIComponent(`Halo Admin Young Gen Educator, saya ${rv.participant} baru selesai ikut tryout gratis "${rv.package.title}" (nilai ${fmtNum(sc)}). Saya mau info akun lengkap latihan & tryout TKA ${jen}.`));
+  const share = `Aku baru ikut Tryout TKA gratis "${rv.package.title}" dari Young Gen Educator dan dapat nilai ${fmtNum(sc)}! Coba kamu juga, gratis tanpa daftar: ${link}`;
+  app().innerHTML = `<div class="pt-wrap wide"><div class="pt-card">
+    <div class="pt-head"><img src="${LOGO_ICON}" alt=""><div><b>YOUNG-GEN</b><b>EDUCATOR</b></div></div>
+    <div class="pt-body"><div class="card hello" style="text-align:center"><div class="small" style="opacity:.85">${esc(rv.package.title)}</div><div class="small" style="opacity:.85">${esc(rv.participant)}</div>
+      <div style="font-size:3.4rem;font-weight:800;line-height:1.1;margin:6px 0">${fmtNum(sc)}</div><div>${msg}</div>
+      <div class="row" style="justify-content:center;margin-top:14px;gap:22px"><div><b style="font-size:1.3rem">${r.total_correct}</b><div class="small">Benar</div></div><div><b style="font-size:1.3rem">${r.total_wrong}</b><div class="small">Salah</div></div><div><b style="font-size:1.3rem">${r.total_unanswered}</b><div class="small">Kosong</div></div><div><b style="font-size:1.3rem">${rv.rank}<span style="font-size:.8rem;opacity:.8">/${rv.participants}</span></b><div class="small">Peringkat</div></div></div></div>
+      <div class="card pt-cta"><div class="grow"><b>🎯 ${esc(rv.package.cta_text || 'Mau latihan lebih banyak? Dapatkan akses lengkap latihan & tryout TKA di aplikasi Young Gen Educator!')}</b>
+        <div class="small muted" style="margin-top:4px">Ratusan soal sesuai kisi-kisi TKA, pembahasan langkah demi langkah, dan analisis kemampuan per materi.</div></div>
+        <a class="btn" href="${esc(ctaUrl)}" target="_blank" rel="noopener">${rv.package.cta_url ? 'Lihat paket akun lengkap' : '💬 Tanya akun lengkap via WhatsApp'}</a></div>
+      <div class="row" style="margin:12px 0 4px"><a class="btn ghost" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(share)}">📲 Ajak teman ikut</a><button class="btn ghost" id="pt_cp">🔗 Salin link tryout</button></div>
+      <p class="tiny muted">Hasil ini tersimpan di perangkat ini. Nilai adalah skor latihan internal, bukan nilai resmi TKA.</p>
+      <h2>Pembahasan</h2>${reviewHTML(rv)}</div></div></div>`;
+  $('#pt_cp').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link disalin', 'ok'); } catch (e) { toast('Gagal menyalin', 'bad'); } };
+}
 
 /* =========================================================
    KISI-KISI SOAL (admin: susun; peserta: baca)
