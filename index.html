@@ -12,7 +12,7 @@
    Anon key memang aman ditaruh di sini; keamanan data dijaga oleh RLS
    dan fungsi backend di database. JANGAN pernah menaruh service_role key.
    ===================================================================== */
-window.YGE_BUILD = '20261226123910';
+window.YGE_BUILD = '20261227124719';
 window.YGE_CONFIG = {
   SUPABASE_URL: 'https://tsvmzwppxyucdntuitsl.supabase.co',
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdm16d3BweHl1Y2RudHVpdHNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDcwOTAsImV4cCI6MjExMjEyMzA5MH0.ilThPqGIWa5PGldQDSL3ehwWwhRlbUNU5Y5UeD_Besg'
@@ -1659,8 +1659,8 @@ page('/admin/struktur', async () => {
    ========================================================= */
 const QF = { page: 0, size: 25 };
 /* ---------- Batas pemakaian soal (latihan + tryout) ---------- */
-let REUSE_MAX = 3;
-async function loadReuseMax() { try { const r = await q(sb.from('app_settings').select('value').eq('key', 'question_reuse')); REUSE_MAX = Math.min(3, Math.max(1, Number(r[0]?.value?.max) || 3)); } catch (e) { REUSE_MAX = 3; } return REUSE_MAX; }
+let REUSE_MAX = 5;
+async function loadReuseMax() { try { const r = await q(sb.from('app_settings').select('value').eq('key', 'question_reuse')); REUSE_MAX = Math.min(5, Math.max(1, Number(r[0]?.value?.max) || 5)); } catch (e) { REUSE_MAX = 5; } return REUSE_MAX; }
 function usePill(x) {
   const n = x.use_n || 0, t = `Dipakai di ${n} paket: ${x.use_latihan || 0} latihan, ${x.use_tryout || 0} tryout (batas ${REUSE_MAX}×)`;
   const cls = n === 0 ? 'gray' : n > REUSE_MAX ? 'bad' : n === REUSE_MAX ? 'warn' : 'ok';
@@ -2646,7 +2646,7 @@ page('/admin/gamifikasi', async () => {
       <label class="check"><input type="checkbox" id="l_c" ${lb.show_class !== false ? 'checked' : ''}> Tampilkan kelas peserta di leaderboard</label><div style="margin-top:12px"><button class="btn" id="sl">Simpan leaderboard</button></div></div></div>
   <div class="card" style="margin-top:16px"><h3>🔁 Batas pemakaian soal</h3>
     <p class="small muted" style="margin-top:0">Satu soal paling banyak dipakai di berapa paket (gabungan latihan &amp; tryout), agar peserta tidak bertemu soal yang sama berulang-ulang. Soal yang sudah mencapai batas otomatis diganti soal lain dengan materi yang sama saat dimasukkan ke paket.</p>
-    <div class="row"><select class="input" id="ru_m" style="width:220px">${[1, 2, 3].map(n => `<option value="${n}" ${Number(S0.question_reuse?.max || 3) === n ? 'selected' : ''}>Maksimal ${n}× per soal</option>`).join('')}</select><button class="btn" id="sru">Simpan batas</button>
+    <div class="row"><select class="input" id="ru_m" style="width:220px">${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${Number(S0.question_reuse?.max || 5) === n ? 'selected' : ''}>Maksimal ${n}× per soal</option>`).join('')}</select><button class="btn" id="sru">Simpan batas</button>
       <button class="btn ghost" id="fru_sd">🔁 Rapikan SD</button><button class="btn ghost" id="fru_smp">🔁 Rapikan SMP</button></div>
     <div class="hint">Setelah menurunkan batas, tekan <b>Rapikan</b> agar soal yang sudah melebihi batas diganti otomatis.</div></div>
   <div class="card" style="margin-top:16px"><h3>📲 Pesan WhatsApp info akun</h3>
