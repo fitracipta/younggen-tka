@@ -341,7 +341,7 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85
 body.protek{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.protek input,body.protek textarea,body.protek select{-webkit-user-select:text;user-select:text}
 body.protek img{-webkit-user-drag:none;pointer-events:none}
-#yge-wm{position:fixed;inset:0;z-index:2147483000;pointer-events:none;display:none;background-repeat:repeat}
+#yge-wm{position:fixed;right:10px;bottom:8px;z-index:2147483000;pointer-events:none;display:none;font:600 10px/1.2 Arial,sans-serif;color:#7a7a9a;opacity:.35;white-space:nowrap}
 body.protek #yge-wm{display:block}
 #yge-tutup{position:fixed;inset:0;z-index:2147483600;display:none;background:#05052e;color:#fff;align-items:center;justify-content:center;text-align:center;padding:24px;font-weight:700;font-size:17px;line-height:1.5}
 body.protek.protek-tutup #yge-tutup{display:flex}
@@ -676,12 +676,6 @@ async function logout() { protek(false); clearInterval(SESSION_TIMER); S.loginNo
    watermark identitas, layar ditutup saat aplikasi tidak aktif / tombol screenshot terdeteksi,
    klik kanan, salin, seleksi teks, cetak dan simpan halaman dimatikan. */
 var PROTEK = { on: false, siap: false, t: null };
-function protekWM(label) {
-  const tgl = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-  const t1 = esc(label || 'Young Gen Educator'), t2 = esc('Young Gen Educator \u2022 ' + tgl);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><g transform="rotate(-28 160 100)" font-family="Arial,sans-serif" font-weight="700" fill="#7a7a9a" fill-opacity="0.16"><text x="160" y="95" text-anchor="middle" font-size="17">${t1}</text><text x="160" y="118" text-anchor="middle" font-size="12">${t2}</text></g></svg>`;
-  return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
-}
 function protekTutup(ms) {
   if (!PROTEK.on) return;
   document.body.classList.add('protek-tutup'); clearTimeout(PROTEK.t);
@@ -715,7 +709,7 @@ function protek(on, label) {
   protekSiapkan(); PROTEK.on = !!on;
   document.body.classList.toggle('protek', PROTEK.on);
   if (!PROTEK.on) { protekBuka(); return; }
-  $('#yge-wm').style.backgroundImage = protekWM(label);
+  $('#yge-wm').textContent = label || 'Young Gen Educator';
 }
 function isAdmin() { return S.me && S.me.role !== 'user'; }
 function isSuper() { return S.me?.role === 'super_admin'; }
