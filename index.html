@@ -342,8 +342,8 @@ body.protek{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 body.protek input,body.protek textarea,body.protek select{-webkit-user-select:text;user-select:text}
 body.protek img{-webkit-user-drag:none;pointer-events:none}
 #yge-wm{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-24deg);z-index:2147483000;pointer-events:none;display:none;font:700 15px/1.4 Arial,sans-serif;color:#7a7a9a;opacity:.1;white-space:nowrap;text-align:center;-webkit-user-select:none;user-select:none}
-body.protek #yge-wm{display:block}
-.yge-tanda{display:block;text-align:right;font:600 10px/1.3 Arial,sans-serif;color:#8a8aa8;opacity:.3;margin:4px 0 2px;pointer-events:none;-webkit-user-select:none;user-select:none}
+
+.yge-tanda{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-18deg);font:700 14px/1.2 Arial,sans-serif;color:#7a7a9a;opacity:.1;white-space:nowrap;pointer-events:none;-webkit-user-select:none;user-select:none;z-index:1}
 #yge-tutup{position:fixed;inset:0;z-index:2147483600;display:none;background:#05052e;color:#fff;align-items:center;justify-content:center;text-align:center;padding:24px;font-weight:700;font-size:17px;line-height:1.5}
 body.protek.protek-tutup #yge-tutup{display:flex}
 body.protek.protek-tutup #app{filter:blur(18px)}
@@ -707,19 +707,26 @@ function protekSiapkan() {
   window.addEventListener('pagehide', () => protekTutup());
   window.addEventListener('beforeprint', () => protekTutup());
 }
-const TANDA_SEL = ['.stim > .rich', '.qj details > .rich', '.exam-q > .card:not(.stim) > .rich', '.qj > .rich', '.alert.info > .rich'];
+const TANDA_SEL = ['.stim > .rich', '.exam-q > .card:not(.stim) > .rich', '.qj > .rich', '.qj > div.small:not(.grid)', '.qj details > .rich', '.alert.info'];
+function protekTandaPasang(el) {
+  if (el.querySelector(':scope > .yge-tanda')) return;
+  el.classList.add('yge-box'); if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+  const t = document.createElement('span'); t.className = 'yge-tanda'; t.textContent = PROTEK.label; el.appendChild(t);
+}
 function protekTanda() {
   if (!PROTEK.on) return;
   document.querySelectorAll(TANDA_SEL.join(',')).forEach(el => {
-    if (el.nextElementSibling?.classList.contains('yge-tanda')) return;
-    if (el.parentElement.classList.contains('alert') && !/^\s*Pembahasan/i.test(el.parentElement.textContent)) return;
-    const t = document.createElement('span'); t.className = 'yge-tanda'; t.textContent = PROTEK.label; el.insertAdjacentElement('afterend', t);
+    if (el.matches('.alert.info') && !/^\s*Pembahasan/i.test(el.textContent)) return;
+    protekTandaPasang(el);
+  });
+  document.querySelectorAll('.exam-q > .card:not(.stim)').forEach(c => {
+    const o = c.querySelectorAll(':scope .opt, :scope .bs-row'); if (o.length) protekTandaPasang(o[Math.floor((o.length - 1) / 2)]);
   });
 }
 function protek(on, label) {
   protekSiapkan(); PROTEK.on = !!on;
   document.body.classList.toggle('protek', PROTEK.on);
-  if (!PROTEK.on) { protekBuka(); $$('.yge-tanda').forEach(e => e.remove()); return; }
+  if (!PROTEK.on) { protekBuka(); $$('.yge-tanda').forEach(e => e.remove()); $$('.yge-box').forEach(e => e.classList.remove('yge-box')); return; }
   PROTEK.label = label || 'Young Gen Educator'; $('#yge-wm').textContent = PROTEK.label; protekTanda();
 }
 function isAdmin() { return S.me && S.me.role !== 'user'; }
