@@ -23,7 +23,7 @@
    Anon key memang aman ditaruh di sini; keamanan data dijaga oleh RLS
    dan fungsi backend di database. JANGAN pernah menaruh service_role key.
    ===================================================================== */
-window.YGE_BUILD = '20261229144629';
+window.YGE_BUILD = '20261229145124';
 window.YGE_CONFIG = {
   SUPABASE_URL: 'https://tsvmzwppxyucdntuitsl.supabase.co',
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdm16d3BweHl1Y2RudHVpdHNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDcwOTAsImV4cCI6MjExMjEyMzA5MH0.ilThPqGIWa5PGldQDSL3ehwWwhRlbUNU5Y5UeD_Besg'
@@ -2487,13 +2487,15 @@ function matEditor(R, x) {
 /* =========================================================
    PAKET LATIHAN & TRYOUT
    ========================================================= */
+/* Ambil semua baris (Supabase membatasi 1000 baris per permintaan). */
+async function qAllRows(make, size = 1000) { const out = []; for (let from = 0; ; from += size) { const rows = await q(make().range(from, from + size - 1)); out.push(...rows); if (rows.length < size) break; } return out; }
 const PK_ROM = { I: 1, V: 5, X: 10, L: 50, C: 100 };
 const pkRoman = t => { const m = String(t || '').trim().match(/\s([IVXLC]+)$/); if (!m) return 0; let n = 0, prev = 0; for (const ch of m[1].split('').reverse()) { const v = PK_ROM[ch]; n += v < prev ? -v : v; prev = Math.max(prev, v); } return n; };
 const pkTitleCmp = (a, b) => { const ta = String(a.title || '').replace(/\s+[IVXLC]+$/, ''), tb = String(b.title || '').replace(/\s+[IVXLC]+$/, ''); return ta === tb ? pkRoman(a.title) - pkRoman(b.title) : ta.localeCompare(tb, 'id', { numeric: true }); };
 page('/admin/paket', async () => {
   const c = adminShell('/admin/paket', 'Latihan & Tryout ' + lvl());
   const L = lvl(); const R = await refs(L, true);
-  const [pk, pq, res] = await Promise.all([q(sb.from('exam_packages').select('*').eq('education_level', L).order('created_at', { ascending: false })), q(sb.from('exam_package_questions').select('package_id').eq('education_level', L)), q(sb.from('exam_results').select('package_id').eq('education_level', L))]);
+  const [pk, pq, res] = await Promise.all([q(sb.from('exam_packages').select('*').eq('education_level', L).order('created_at', { ascending: false })), qAllRows(() => sb.from('exam_package_questions').select('package_id,question_id').eq('education_level', L).order('package_id').order('question_id')), qAllRows(() => sb.from('exam_results').select('id,package_id').eq('education_level', L).order('id'))]);
   const qc = {}, rc = {}; pq.forEach(x => qc[x.package_id] = (qc[x.package_id] || 0) + 1); res.forEach(x => rc[x.package_id] = (rc[x.package_id] || 0) + 1);
   let tab = sessionStorage.getItem('yge_pk_tab') || 'latihan';
   let srt = { key: 'mapel', dir: 1 }; try { srt = JSON.parse(sessionStorage.getItem('yge_pk_sort')) || srt; } catch (e) {}
