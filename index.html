@@ -23,7 +23,7 @@
    Anon key memang aman ditaruh di sini; keamanan data dijaga oleh RLS
    dan fungsi backend di database. JANGAN pernah menaruh service_role key.
    ===================================================================== */
-window.YGE_BUILD = '20261227124719';
+window.YGE_BUILD = '20261229124523';
 window.YGE_CONFIG = {
   SUPABASE_URL: 'https://tsvmzwppxyucdntuitsl.supabase.co',
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdm16d3BweHl1Y2RudHVpdHNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDcwOTAsImV4cCI6MjExMjEyMzA5MH0.ilThPqGIWa5PGldQDSL3ehwWwhRlbUNU5Y5UeD_Besg'
@@ -203,7 +203,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.88rem}
 .fmt-bar button:hover{background:var(--navy-50);border-color:var(--navy-100)}
 .fmt-pv{margin-top:6px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;background:#fff;font-size:14px}
 .fmt-pv:empty{display:none}
-.rich img{max-width:100%;border-radius:10px;margin:6px 0}
+.rich img{display:block;max-width:100%;border-radius:10px;margin:6px 0}
 .rich table{border-collapse:collapse;margin:8px 0;font-size:.92rem}
 .rich th,.rich td{border:1px solid var(--line);padding:6px 10px}
 .rich th{background:var(--navy-50)}
@@ -359,6 +359,8 @@ body.protek img{-webkit-user-drag:none;pointer-events:none}
 body.protek.protek-tutup #yge-tutup{display:flex}
 body.protek.protek-tutup #app{filter:blur(18px)}
 @media print{body.protek *{visibility:hidden!important}body.protek::after{content:"Konten Young Gen Educator tidak dapat dicetak.";visibility:visible;position:fixed;top:40%;left:0;right:0;text-align:center;font:700 20px sans-serif}}
+/* Baris terakhir sebelum gambar/tabel/daftar tidak ikut direntangkan */
+.qj .rich,.kr-text{text-align-last:auto}
 </style>
 </head>
 <body>
@@ -499,7 +501,7 @@ document.addEventListener('click', ev => {
 function fmtBarHTML(extra = '') {
   return `<div class="fmt-bar"><button type="button" data-fmt="b" title="Tebal (Ctrl+B)"><b>B</b> Tebal</button><button type="button" data-fmt="i" title="Miring (Ctrl+I)"><i>I</i> Miring</button>${extra}<span class="tiny muted">Blok kata lalu klik, atau Ctrl+B / Ctrl+I. Berlaku di pertanyaan, pilihan &amp; pembahasan.</span></div>`;
 }
-function mediaImg(url) { return url ? `<img src="${esc(url)}" alt="" style="max-width:100%;border-radius:10px;margin:8px 0">` : ''; }
+function mediaImg(url) { return url ? `<img src="${esc(url)}" alt="" style="display:block;max-width:100%;border-radius:10px;margin:8px 0">` : ''; }
 function videoEmbed(url) {
   if (!url) return '';
   const yt = url.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
