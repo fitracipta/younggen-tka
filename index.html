@@ -23,7 +23,7 @@
    Anon key memang aman ditaruh di sini; keamanan data dijaga oleh RLS
    dan fungsi backend di database. JANGAN pernah menaruh service_role key.
    ===================================================================== */
-window.YGE_BUILD = '20261229133001';
+window.YGE_BUILD = '20261229143859';
 window.YGE_CONFIG = {
   SUPABASE_URL: 'https://tsvmzwppxyucdntuitsl.supabase.co',
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdm16d3BweHl1Y2RudHVpdHNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDcwOTAsImV4cCI6MjExMjEyMzA5MH0.ilThPqGIWa5PGldQDSL3ehwWwhRlbUNU5Y5UeD_Besg'
@@ -371,6 +371,8 @@ body.protek.protek-tutup #app{filter:blur(18px)}
 .lat-go{font-size:26px;color:var(--ink-3);font-weight:300}
 .lat-head{display:flex;gap:14px;align-items:center}
 .lat-card .ib-bar i,.lat-head .ib-bar i{background:linear-gradient(90deg,#000080,#3b47d6)}
+
+.sort-th{cursor:pointer;user-select:none;white-space:nowrap}.sort-th:hover{color:var(--navy)}.sort-ic{font-size:.75em;opacity:.6}
 
 </style>
 </head>
@@ -2485,22 +2487,31 @@ function matEditor(R, x) {
 /* =========================================================
    PAKET LATIHAN & TRYOUT
    ========================================================= */
+const PK_ROM = { I: 1, V: 5, X: 10, L: 50, C: 100 };
+const pkRoman = t => { const m = String(t || '').trim().match(/\s([IVXLC]+)$/); if (!m) return 0; let n = 0, prev = 0; for (const ch of m[1].split('').reverse()) { const v = PK_ROM[ch]; n += v < prev ? -v : v; prev = Math.max(prev, v); } return n; };
+const pkTitleCmp = (a, b) => { const ta = String(a.title || '').replace(/\s+[IVXLC]+$/, ''), tb = String(b.title || '').replace(/\s+[IVXLC]+$/, ''); return ta === tb ? pkRoman(a.title) - pkRoman(b.title) : ta.localeCompare(tb, 'id', { numeric: true }); };
 page('/admin/paket', async () => {
   const c = adminShell('/admin/paket', 'Latihan & Tryout ' + lvl());
   const L = lvl(); const R = await refs(L, true);
   const [pk, pq, res] = await Promise.all([q(sb.from('exam_packages').select('*').eq('education_level', L).order('created_at', { ascending: false })), q(sb.from('exam_package_questions').select('package_id').eq('education_level', L)), q(sb.from('exam_results').select('package_id').eq('education_level', L))]);
   const qc = {}, rc = {}; pq.forEach(x => qc[x.package_id] = (qc[x.package_id] || 0) + 1); res.forEach(x => rc[x.package_id] = (rc[x.package_id] || 0) + 1);
   let tab = sessionStorage.getItem('yge_pk_tab') || 'latihan';
+  let srt = { key: 'mapel', dir: 1 }; try { srt = JSON.parse(sessionStorage.getItem('yge_pk_sort')) || srt; } catch (e) {}
   c.innerHTML = `<div class="alert info">Format tryout (jumlah soal, durasi, jenis soal) mengikuti pedoman TKA resmi yang berlaku — sesuaikan setiap paket bila pedoman diperbarui. Nilai di aplikasi ini adalah skor latihan internal, <b>bukan nilai resmi TKA</b>.</div>
   <div class="row between"><div class="tabs" style="border:0;margin:0"><button data-t="latihan">Latihan soal</button><button data-t="tryout">Tryout TKA</button></div><button class="btn" id="pn">＋ Buat paket</button></div><div id="pw" style="margin-top:12px"></div>`;
   const st = { draft: '<span class="pill gray">Draf</span>', published: '<span class="pill ok">Terbit</span>', archived: '<span class="pill warn">Arsip</span>' };
   const draw = () => {
     $$('.tabs button', c).forEach(b => b.classList.toggle('on', b.dataset.t === tab));
     const rows = pk.filter(p => p.kind === tab);
-    $('#pw').innerHTML = rows.length ? `<div class="tbl-wrap"><table class="tbl"><tr><th>Paket</th><th>Mapel</th><th class="num">Soal</th><th>Durasi</th><th>Jadwal</th><th class="num">Dikerjakan</th><th>Status</th><th></th></tr>
+    const mapelOf = p => (R.S[p.subject_id]?.name || 'Campuran') + ' ' + (R.catLabel(R.C[p.category_id]) || '');
+    const cmp = srt.key === 'mapel' ? (a, b) => mapelOf(a).localeCompare(mapelOf(b), 'id') || pkTitleCmp(a, b) : srt.key === 'paket' ? pkTitleCmp : null;
+    if (cmp) rows.sort((a, b) => cmp(a, b) * srt.dir);
+    const sh = (k, lbl) => `<th class="sort-th" data-sort="${k}" title="Klik untuk mengurutkan">${lbl} <span class="sort-ic">${srt.key === k ? (srt.dir > 0 ? '▲' : '▼') : '⇅'}</span></th>`;
+    $('#pw').innerHTML = rows.length ? `<div class="tbl-wrap"><table class="tbl"><tr>${sh('paket', 'Paket')}${sh('mapel', 'Mapel')}<th class="num">Soal</th><th>Durasi</th><th>Jadwal</th><th class="num">Dikerjakan</th><th>Status</th><th></th></tr>
       ${rows.map(p => `<tr><td><b>${esc(p.title)}</b><div class="tiny muted">${p.shuffle_questions ? 'acak soal · ' : ''}${p.shuffle_options ? 'acak pilihan · ' : ''}${p.max_attempts ? 'maks ' + p.max_attempts + 'x · ' : ''}${p.show_review ? 'pembahasan tampil' : 'pembahasan disembunyikan'}</div></td><td class="small">${esc(R.S[p.subject_id]?.name || 'Campuran')}<div class="muted">${esc(R.catLabel(R.C[p.category_id]))}</div></td><td class="num">${qc[p.id] || 0}</td><td>${p.duration_minutes ? p.duration_minutes + ' mnt' : 'Tanpa batas'}</td><td class="small">${p.start_at ? fmtDate(p.start_at) : 'Kapan saja'}${p.end_at ? '<br>s.d. ' + fmtDate(p.end_at) : ''}</td><td class="num">${rc[p.id] || 0}</td><td>${st[p.status]}</td>
       <td style="white-space:nowrap"><button class="btn sm" data-qs="${p.id}">Soal</button> <button class="btn sm ghost" data-ed="${p.id}">Atur</button> <button class="btn sm ghost" data-lb="${p.id}">🏆</button> ${p.public_enabled ? `<button class="btn sm ghost" data-pub="${p.id}" title="Link tryout gratis publik">🌐 Link</button> ` : ''}<button class="btn sm ghost" data-dl="${p.id}">🗑</button></td></tr>`).join('')}</table></div>`
       : emptyHTML(`Belum ada paket ${KIND[tab].toLowerCase()}.`, '🧾');
+    $$('[data-sort]').forEach(h => h.onclick = () => { const k = h.dataset.sort; srt = srt.key === k ? { key: k, dir: -srt.dir } : { key: k, dir: 1 }; sessionStorage.setItem('yge_pk_sort', JSON.stringify(srt)); draw(); });
     $$('[data-ed]').forEach(b => b.onclick = () => pkgEditor(R, pk.find(p => p.id === b.dataset.ed)));
     $$('[data-qs]').forEach(b => b.onclick = () => pkgQuestions(R, pk.find(p => p.id === b.dataset.qs)));
     $$('[data-pub]').forEach(b => b.onclick = () => ptShare(pk.find(p => p.id === b.dataset.pub)));
