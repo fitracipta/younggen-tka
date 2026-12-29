@@ -23,7 +23,7 @@
    Anon key memang aman ditaruh di sini; keamanan data dijaga oleh RLS
    dan fungsi backend di database. JANGAN pernah menaruh service_role key.
    ===================================================================== */
-window.YGE_BUILD = '20261229145124';
+window.YGE_BUILD = '20261229155827';
 window.YGE_CONFIG = {
   SUPABASE_URL: 'https://tsvmzwppxyucdntuitsl.supabase.co',
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdm16d3BweHl1Y2RudHVpdHNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDcwOTAsImV4cCI6MjExMjEyMzA5MH0.ilThPqGIWa5PGldQDSL3ehwWwhRlbUNU5Y5UeD_Besg'
@@ -374,6 +374,8 @@ body.protek.protek-tutup #app{filter:blur(18px)}
 
 .sort-th{cursor:pointer;user-select:none;white-space:nowrap}.sort-th:hover{color:var(--navy)}.sort-ic{font-size:.75em;opacity:.6}
 
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.1;margin:0 .12em;font-size:.92em}.frac-n{padding:0 .15em;border-bottom:1.5px solid currentColor}.frac-d{padding:0 .15em}.frac-w{margin-right:.05em}
+
 </style>
 </head>
 <body>
@@ -452,13 +454,29 @@ function statusPill(st) {
   return `<span class="pill ${m[st] || 'gray'}">${esc(st || '–')}</span>`;
 }
 
+/* Pecahan bersusun: 3/4 → ¾ bertingkat, 5 1/4 atau 5¼ → pecahan campuran, (a × n)/(b × n) → bertingkat.
+   Hanya teks di luar tag HTML; tanggal (29/12/2026) dan satuan seperti km/jam tidak diubah. */
+const FRAC_U = { '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4', '⅕': '1/5', '⅖': '2/5', '⅗': '3/5', '⅘': '4/5', '⅙': '1/6', '⅚': '5/6', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8' };
+function fracHTML(html) {
+  const T = '(\\([^()<>]{1,40}\\)|\\d+(?:,\\d+)?|(?<![A-Za-z])[A-Za-zπ](?![A-Za-z]))';
+  const RE = new RegExp('(?<![\\d/.,A-Za-z])(?:(\\d+|(?<![A-Za-z])[a-z]) (?=(?:\\d+\\/\\d+|[a-z]\\/[a-z])(?![\\d/A-Za-z])))?' + T + '\\/' + T + '(?!\\d|\\/|,\\d)', 'g');
+  const strip = t => /^\(.*\)$/.test(t) ? t.slice(1, -1) : t;
+  const one = (w, a, b) => `${w ? `<span class="frac-w">${w}</span>` : ''}<span class="frac"><span class="frac-n">${strip(a)}</span><span class="frac-d">${strip(b)}</span></span>`;
+  const keep = (a, b, str, i, m) => (/^\d{4}$/.test(a) && /^\d{4}$/.test(b)) // tahun ajaran 2025/2026
+    || (/^\d+$/.test(a) && /^\d+$/.test(b) && str[i - 1] === '(' && str[i + m.length] === ')') // tanggal berita (11/9)
+    || (a === 's' && b === 'd'); // s/d
+  return html.split(/(<[^>]*>|(?:https?:\/\/|www\.)[^\s<]+)/).map(seg => !seg || seg.startsWith('<') || /^(?:https?:\/\/|www\.)/.test(seg) ? seg : seg
+    .replace(/(\d)([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])/g, (m, d, f) => d + ' ' + FRAC_U[f])
+    .replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, f => FRAC_U[f])
+    .replace(RE, (m, w, a, b, i, str) => keep(a, b, str, i, m) ? m : (w && /[a-z]/.test(w) && /\d/.test(a) ? w + ' ' + one('', a, b) : one(w, a, b)))).join('');
+}
 /* Teks kaya aman: escape dulu, lalu dukung **tebal**, *miring*, ![alt](url), tabel pipa, baris baru */
 function rich(text) {
   if (!text) return '';
   const lines = esc(text).split(/\r?\n/);
   let out = '', i = 0;
-  const inline = s => s.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, '<img src="$2" alt="$1">')
-    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*(?!\s)(.+?)\*/g, '$1<i>$2</i>');
+  const inline = s => fracHTML(s.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, '<img src="$2" alt="$1">')
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*(?!\s)(.+?)\*/g, '$1<i>$2</i>'));
   const isLi = l => /^\s*(?:[-•]|\*(?=\s)|\d+[.)])\s+/.test(l);
   if (lines.length === 1 && !/^\s*\|.*\|\s*$/.test(lines[0]) && !isLi(lines[0])) return inline(lines[0]);
   while (i < lines.length) {
