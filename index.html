@@ -23,7 +23,7 @@
    Anon key memang aman ditaruh di sini; keamanan data dijaga oleh RLS
    dan fungsi backend di database. JANGAN pernah menaruh service_role key.
    ===================================================================== */
-window.YGE_BUILD = '20261229131250';
+window.YGE_BUILD = '20261229133001';
 window.YGE_CONFIG = {
   SUPABASE_URL: 'https://tsvmzwppxyucdntuitsl.supabase.co',
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdm16d3BweHl1Y2RudHVpdHNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDcwOTAsImV4cCI6MjExMjEyMzA5MH0.ilThPqGIWa5PGldQDSL3ehwWwhRlbUNU5Y5UeD_Besg'
@@ -348,6 +348,10 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85
 .pt-sess-no{background:var(--navy);color:#fff;font-weight:800;border-radius:10px;padding:8px 10px;min-width:72px;text-align:center;font-size:13px}
 .pt-sess-act{display:flex;gap:10px;align-items:center;margin-left:auto}.pt-sess-res{text-align:center}.pt-sess-res b{display:block;font-size:1.5rem;color:var(--navy);line-height:1}.pt-sess-res span{font-size:11px;color:var(--ink-3)}
 
+/* Baris terakhir sebelum gambar/tabel/daftar tidak ikut direntangkan */
+.qj .rich,.kr-text{text-align-last:auto}
+.qj .rich li,.kr-text li{text-align:left}
+
 /* ---------- Proteksi tangkapan layar (peserta & tryout publik; admin bebas) ---------- */
 body.protek{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.protek input,body.protek textarea,body.protek select{-webkit-user-select:text;user-select:text}
@@ -359,9 +363,15 @@ body.protek img{-webkit-user-drag:none;pointer-events:none}
 body.protek.protek-tutup #yge-tutup{display:flex}
 body.protek.protek-tutup #app{filter:blur(18px)}
 @media print{body.protek *{visibility:hidden!important}body.protek::after{content:"Konten Young Gen Educator tidak dapat dicetak.";visibility:visible;position:fixed;top:40%;left:0;right:0;text-align:center;font:700 20px sans-serif}}
-/* Baris terakhir sebelum gambar/tabel/daftar tidak ikut direntangkan */
-.qj .rich,.kr-text{text-align-last:auto}
-.qj .rich li,.kr-text li{text-align:left}
+
+/* Latihan per materi/kompetensi */
+.lat-card{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;transition:transform .12s,box-shadow .12s}
+.lat-card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,128,.12)}
+.lat-ic{width:48px;height:48px;border-radius:14px;background:#eef0ff;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.lat-go{font-size:26px;color:var(--ink-3);font-weight:300}
+.lat-head{display:flex;gap:14px;align-items:center}
+.lat-card .ib-bar i,.lat-head .ib-bar i{background:linear-gradient(90deg,#000080,#3b47d6)}
+
 </style>
 </head>
 <body>
@@ -3202,7 +3212,7 @@ function goalsModal(goals) {
 }
 
 /* ---------- DAFTAR PAKET ---------- */
-function pkgCards(list, bpByPkg = {}) {
+function pkgCards(list, bpByPkg = {}, opt = {}) {
   if (!list.length) return emptyHTML('Belum ada paket yang tersedia untukmu.', '🧾');
   return `<div class="grid g3">${list.map(p => {
     const full = p.max_attempts && p.my_attempts >= p.max_attempts;
@@ -3212,7 +3222,7 @@ function pkgCards(list, bpByPkg = {}) {
           : full ? `<button class="btn block ghost" disabled>Kesempatan habis</button>`
             : `<button class="btn block" onclick="startPackage('${p.id}')">${p.my_attempts ? '🔁 Kerjakan lagi' : '▶ Mulai'}</button>`;
     return `<div class="card pkg"><div class="row between"><span class="pill ${p.kind === 'tryout' ? 'gold' : ''}">${KIND[p.kind]}</span>${p.difficulty ? `<span class="pill gray">${DIFF[p.difficulty]}</span>` : ''}</div>
-      <h3 style="margin:0">${esc(p.title)}</h3><div class="small muted">${esc(p.subject || 'Campuran')}${p.category ? ' · ' + esc(p.category) : ''}</div>${p.description ? `<div class="small">${esc(p.description)}</div>` : ''}
+      <h3 style="margin:0">${esc(p.title)}</h3><div class="small muted">${esc(p.subject || 'Campuran')}${p.category ? ' · ' + esc(p.category) : ''}</div>${p.description && !opt.noDesc ? `<div class="small">${esc(p.description)}</div>` : ''}
       <div class="meta"><span class="pill gray">📋 ${p.question_count} soal</span><span class="pill gray">⏱️ ${p.duration_minutes ? p.duration_minutes + ' mnt' : 'bebas'}</span>${p.end_at ? `<span class="pill gray">s.d. ${fmtDate(p.end_at)}</span>` : ''}</div>
       ${p.my_attempts ? `<div class="small">Dikerjakan ${p.my_attempts}×${p.max_attempts ? ' dari ' + p.max_attempts : ''} · terakhir <b>${fmtNum(p.last_score)}</b> · terbaik <b>${fmtNum(p.best_score)}</b></div>` : ''}${btn}</div>`;
   }).join('')}</div>`;
@@ -3227,7 +3237,45 @@ async function pkgPage(kind) {
   const draw = () => { const f = $('#pf').value; $('#pw').innerHTML = pkgCards(list.filter(p => !f || p.subject === f), bpByPkg); };
   $('#pf').onchange = draw; draw();
 }
-page('/app/latihan', () => pkgPage('latihan'));
+/* ---------- LATIHAN: dikelompokkan per materi (Matematika) / kompetensi (Bahasa Indonesia) ---------- */
+const ROMAN = { I: 1, V: 5, X: 10, L: 50, C: 100 };
+const romanVal = t => { const m = String(t || '').trim().match(/\b([IVXLC]+)$/); if (!m) return 0; let n = 0, prev = 0; for (const ch of m[1].split('').reverse()) { const v = ROMAN[ch]; n += v < prev ? -v : v; prev = Math.max(prev, v); } return n; };
+const pkgSort = (a, b) => { const ta = String(a.title).replace(/\s+[IVXLC]+$/, ''), tb = String(b.title).replace(/\s+[IVXLC]+$/, ''); return ta === tb ? romanVal(a.title) - romanVal(b.title) : ta.localeCompare(tb, 'id'); };
+const latGroup = p => p.category || p.competency || 'Latihan campuran';
+const GROUP_ICON = { 'Bilangan': '🔢', 'Aljabar': '🧮', 'Geometri dan Pengukuran': '📐', 'Data': '📊', 'Data dan Peluang': '🎲', 'Pemahaman Tekstual': '📖', 'Pemahaman Inferensial': '🔎', 'Evaluasi dan Apresiasi': '💬' };
+const GROUP_ORDER = ['Bilangan', 'Aljabar', 'Geometri dan Pengukuran', 'Data', 'Data dan Peluang', 'Pemahaman Tekstual', 'Pemahaman Inferensial', 'Evaluasi dan Apresiasi'];
+const grpIdx = n => { const i = GROUP_ORDER.indexOf(n); return i < 0 ? 99 : i; };
+const SUBJ_ORDER = s => s === 'Matematika' ? 0 : s === 'Bahasa Indonesia' ? 1 : 2;
+async function latihanPage(args) {
+  const c = stuShell('/app/latihan', KIND.latihan);
+  const [list, bps] = await Promise.all([rpc('get_my_packages', { p_kind: 'latihan' }), q(sb.from('blueprints').select('id,package_id').not('package_id', 'is', null)).catch(() => [])]);
+  const bpByPkg = Object.fromEntries(bps.map(b => [b.package_id, b.id]));
+  if (!list.length) { c.innerHTML = emptyHTML('Belum ada paket latihan yang tersedia untukmu.', '🧾'); return; }
+  const groups = {};
+  list.forEach(p => { const subj = p.subject || 'Campuran', g = latGroup(p), k = subj + '|' + g; (groups[k] = groups[k] || { subj, name: g, items: [] }).items.push(p); });
+  const G = Object.values(groups).sort((a, b) => SUBJ_ORDER(a.subj) - SUBJ_ORDER(b.subj) || a.subj.localeCompare(b.subj) || grpIdx(a.name) - grpIdx(b.name) || a.name.localeCompare(b.name, 'id'));
+  const slug = g => encodeURIComponent((g.subj + '|' + g.name).toLowerCase());
+  const sel = args[0] ? G.find(g => slug(g) === args[0] || encodeURIComponent(slug(g)) === args[0]) : null;
+  if (sel) {
+    sel.items.sort(pkgSort);
+    const done = sel.items.filter(p => p.my_attempts > 0).length;
+    c.innerHTML = `<div class="row" style="margin-bottom:12px"><a class="btn ghost sm" href="#/app/latihan">‹ Semua materi</a></div>
+      <div class="card lat-head"><div class="lat-ic">${GROUP_ICON[sel.name] || '✏️'}</div><div class="grow"><div class="small muted">${esc(sel.subj)} · ${sel.subj === 'Bahasa Indonesia' ? 'Kompetensi' : 'Materi'}</div><h2 style="margin:2px 0 6px">${esc(sel.name)}</h2>
+        <div class="small">${sel.items.length} paket latihan · ${done} sudah dikerjakan</div><div class="ib-bar" style="margin-top:8px"><i style="width:${Math.round(done / sel.items.length * 100)}%"></i></div></div></div>
+      <div style="margin-top:14px">${pkgCards(sel.items, bpByPkg, { noDesc: true })}</div>`;
+    return;
+  }
+  const subjs = [...new Set(G.map(g => g.subj))];
+  c.innerHTML = subjs.map(sj => `<h3 style="margin:6px 0 10px">${sj === 'Matematika' ? '🧮' : sj === 'Bahasa Indonesia' ? '📚' : '✏️'} ${esc(sj)} <span class="small muted" style="font-weight:500">· per ${sj === 'Bahasa Indonesia' ? 'kompetensi' : 'materi'}</span></h3>
+    <div class="grid g3" style="margin-bottom:22px">${G.filter(g => g.subj === sj).map(g => {
+      const done = g.items.filter(p => p.my_attempts > 0), best = done.map(p => Number(p.best_score)).filter(x => !isNaN(x));
+      const avg = best.length ? Math.round(best.reduce((a, b) => a + b, 0) / best.length) : null;
+      return `<a class="card lat-card" href="#/app/latihan/${slug(g)}"><div class="lat-ic">${GROUP_ICON[g.name] || '✏️'}</div>
+        <div class="grow"><b>${esc(g.name)}</b><div class="small muted">${g.items.length} paket · ${g.items.reduce((a, p) => a + Number(p.question_count || 0), 0)} soal</div>
+        <div class="ib-bar" style="margin-top:8px"><i style="width:${Math.round(done.length / g.items.length * 100)}%"></i></div>
+        <div class="tiny muted" style="margin-top:4px">${done.length}/${g.items.length} dikerjakan${avg != null ? ' · rata-rata nilai terbaik ' + avg : ''}</div></div><span class="lat-go">›</span></a>`; }).join('')}</div>`).join('');
+}
+page('/app/latihan', latihanPage);
 page('/app/tryout', () => pkgPage('tryout'));
 
 /* ---------- MATERI ---------- */
