@@ -3164,7 +3164,13 @@ page('/admin/rangkaian', async ([sid]) => {
   const avgOf = it => { const xs = P.map(p => p.scores[it.id]).filter(x => x && x.status === 'submitted').map(x => Number(x.score)); return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length * 10) / 10 : null; };
   const doneOf = it => P.filter(p => p.scores[it.id]?.status === 'submitted').length;
   const tot = p => { const xs = items.map(it => p.scores[it.id]).filter(x => x && x.status === 'submitted').map(x => Number(x.score)); return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) * 100) / 100 : null; };
-  const sorted = [...P].sort((a, b) => (tot(b) ?? -1) - (tot(a) ?? -1));
+  const durOf = p => items.reduce((a, it) => a + (Number(p.scores[it.id]?.duration) || 0), 0);
+  const sorted = [...P].sort((a, b) => ((tot(b) ?? -1) - (tot(a) ?? -1)) || (durOf(a) - durOf(b)));
+  const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+  const lastEnd = new Date(items.length ? Math.max(...items.map(it => Date.parse(it.ends_at))) : Date.now());
+  const certTail = `${ROM[lastEnd.getMonth()]}/${lastEnd.getFullYear()}`;
+  const rankOf = p => tot(p) == null ? null : sorted.filter(x => tot(x) != null).indexOf(p) + 1;
+  const certOf = p => { const r = rankOf(p); return r == null ? '' : `YGE/TO-${L}/${r <= 10 ? 'J' + r : 'P'}/${String(r).padStart(3, '0')}/${certTail}`; };
   c.innerHTML = `<div class="row between" style="margin-bottom:12px"><select class="input" id="sr_sel" style="max-width:420px">${list.map(x => `<option value="${x.id}" ${x.id === cur.id ? 'selected' : ''}>${esc(x.title)}${x.is_active ? '' : ' (nonaktif)'}</option>`).join('')}</select>
       <div class="row"><button class="btn" id="sr_share">🌐 Link & bagikan</button><button class="btn ghost" id="sr_ed">⚙️ Atur</button><button class="btn ghost" id="sr_csv">⬇️ CSV</button><button class="btn ghost" id="sr_new">＋ Rangkaian baru</button></div></div>
     <div class="grid g4" style="margin-bottom:14px"><div class="card stat"><div class="v">${fmtNum(P.length)}<span style="font-size:.9rem;opacity:.7">/${fmtNum(cur.max_participants)}</span></div><div class="l">Peserta terdaftar</div><div class="ib-bar" style="margin-top:6px"><i style="width:${Math.min(100, Math.round(P.length / cur.max_participants * 100))}%;background:${P.length >= cur.max_participants ? '#d64545' : '#000080'}"></i></div></div>
@@ -3172,10 +3178,10 @@ page('/admin/rangkaian', async ([sid]) => {
     <div class="card" style="margin-bottom:14px"><b>🗓️ Jadwal</b>${items.map(it => { const st = now < Date.parse(it.starts_at) ? '<span class="pill gray">Belum dibuka</span>' : now > Date.parse(it.ends_at) ? '<span class="pill gray">Selesai</span>' : '<span class="pill ok">Sedang dibuka</span>';
       return `<div class="row between" style="padding:6px 0;border-top:1px solid var(--line)"><span><b>${esc(it.label)}</b> — ${esc(it.subject || '')} <span class="muted small">(${esc(it.title)})</span></span><span class="small">${esc(wibDay(it.starts_at))}, ${wibTime(it.starts_at)}–${wibTime(it.ends_at)} WIB ${st}</span></div>`; }).join('')}
       <div class="small muted" style="margin-top:6px">Pendaftaran: ${esc(fmtDate(cur.reg_open_at))} s.d. ${cur.reg_close_at ? esc(fmtDate(cur.reg_close_at)) : 'sesi terakhir selesai'}${cur.is_active ? '' : ' · <b style="color:var(--bad)">link nonaktif</b>'}</div></div>
-    ${P.length ? `<div class="tbl-wrap"><table class="tbl"><tr><th class="num">#</th><th>Nama</th><th>No. WA</th><th>Sekolah · Kelas</th>${items.map(it => `<th class="num">${esc(it.label)}<div class="tiny muted">${esc(it.subject || '')}</div></th>`).join('')}<th class="num">Total nilai</th><th>Daftar</th><th></th></tr>
+    ${P.length ? `<div class="tbl-wrap"><table class="tbl"><tr><th class="num">#</th><th>Nama</th><th>No. WA</th><th>Sekolah · Kelas</th>${items.map(it => `<th class="num">${esc(it.label)}<div class="tiny muted">${esc(it.subject || '')}</div></th>`).join('')}<th class="num">Total nilai</th><th>No. sertifikat</th><th>Daftar</th><th></th></tr>
       ${sorted.map((p, i) => `<tr><td class="num">${tot(p) != null ? i + 1 : '–'}</td><td><b>${esc(p.full_name)}</b></td><td class="small">+${esc(p.phone)}</td><td class="small">${esc([p.school, p.class_name].filter(Boolean).join(' · ') || '–')}</td>
         ${items.map(it => { const x = p.scores[it.id]; return `<td class="num">${!x ? '<span class="muted">–</span>' : x.status === 'submitted' ? `<b>${fmtNum(x.score)}</b><div class="tiny muted">${x.correct}/${x.total}</div>` : '<span class="pill gray">mengerjakan</span>'}</td>`; }).join('')}
-        <td class="num"><b>${tot(p) != null ? fmtNum(tot(p)) : '–'}</b></td><td class="small">${esc(fmtDate(p.created_at))}</td>
+        <td class="num"><b>${tot(p) != null ? fmtNum(tot(p)) : '–'}</b></td><td class="tiny" style="white-space:nowrap">${certOf(p) ? esc(certOf(p)) : '<span class="muted">–</span>'}</td><td class="small">${esc(fmtDate(p.created_at))}</td>
         <td style="white-space:nowrap"><button class="btn sm ghost" data-san="${p.id}" title="Analisis kemampuan peserta">🧠 Analisis</button> <button class="btn sm ghost" data-swa="${p.id}" title="Kirim pengingat / hasil via WhatsApp">📲 WA</button> <button class="btn sm ghost" data-sdl="${p.id}" title="Hapus pendaftaran">🗑</button></td></tr>`).join('')}</table></div>`
       : emptyHTML('Belum ada pendaftar. Tekan tombol 🌐 Link & bagikan untuk menyebarkan link pendaftaran.', '📭')}
     <p class="small muted">Nomor WA dikumpulkan dengan persetujuan peserta untuk pengingat jadwal, hasil, dan info belajar. Kirim seperlunya agar tidak dianggap spam.</p>`;
@@ -3189,7 +3195,7 @@ page('/admin/rangkaian', async ([sid]) => {
     m.el.querySelector('[data-c]').onclick = m.close;
     const cp = async v => { try { await navigator.clipboard.writeText(v); toast('Disalin', 'ok'); } catch (e) { toast('Gagal menyalin', 'bad'); } };
     $('#sl_c', m.el).onclick = () => cp(link); $('#sl_tc', m.el).onclick = () => cp($('#sl_t', m.el).value); };
-  $('#sr_csv').onclick = () => exportCSV('rangkaian-' + cur.code, sorted, [{ label: 'Nama', key: 'full_name' }, { label: 'No WA', get: p => "'" + p.phone }, { label: 'Sekolah', key: 'school' }, { label: 'Kelas', key: 'class_name' },
+  $('#sr_csv').onclick = () => exportCSV('rangkaian-' + cur.code, sorted, [{ label: 'Peringkat', get: p => rankOf(p) ?? '' }, { label: 'Status', get: p => { const r = rankOf(p); return r == null ? 'Belum mengerjakan' : r <= 10 ? 'Juara ' + r : 'Peserta'; } }, { label: 'No sertifikat', get: certOf }, { label: 'Nama', key: 'full_name' }, { label: 'No WA', get: p => "'" + p.phone }, { label: 'Sekolah', key: 'school' }, { label: 'Kelas', key: 'class_name' },
     ...items.map(it => ({ label: `${it.label} ${it.subject || ''}`.trim(), get: p => p.scores[it.id]?.status === 'submitted' ? p.scores[it.id].score : '' })), { label: 'Total nilai', get: p => tot(p) ?? '' }, { label: 'Terdaftar', get: p => fmtDate(p.created_at) }]);
   let AN = null; const anOf = async id => { if (!AN) AN = await rpc('admin_series_analysis', { p_series: cur.id }); return AN.participants[id] || []; };
   const anIc = st => ({ 'Sangat Baik': '✅', 'Baik': '✅', 'Cukup': '⚠️', 'Perlu Ditingkatkan': '❌' }[st] || '•');
