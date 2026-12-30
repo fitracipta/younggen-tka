@@ -1306,6 +1306,8 @@ async function refs(L = lvl(), force = false) {
   return REF[L] = { subjects, categories, competencies, groups, stimuli, S: by(subjects), C: by(categories), K: by(competencies), G: by(groups), ST: by(stimuli), catLabel };
 }
 function invalidateRefs() { Object.keys(REF).forEach(k => delete REF[k]); }
+/* Memilih materi = ikut mencakup semua submaterinya */
+function catWithSubs(R, id) { return [id, ...R.categories.filter(c => c.parent_id === id).map(c => c.id)]; }
 function catOptions(R, subjectId, val, empty = '— pilih materi —') {
   const list = R.categories.filter(c => !subjectId || c.subject_id === subjectId);
   const tops = list.filter(c => !c.parent_id);
@@ -1831,7 +1833,7 @@ page('/admin/soal', async () => {
   $('#qsub').onchange = () => { $('#qcat').innerHTML = catOptions(R, $('#qsub').value || null, '', 'Semua materi'); QF.page = 0; load(); };
   const filters = qq => {
     const v = id => $('#' + id).value;
-    if (v('qsub')) qq = qq.eq('subject_id', v('qsub')); if (v('qcat')) qq = qq.eq('category_id', v('qcat'));
+    if (v('qsub')) qq = qq.eq('subject_id', v('qsub')); if (v('qcat')) qq = qq.in('category_id', catWithSubs(R, v('qcat')));
     if (v('qcomp')) qq = qq.eq('competency_id', v('qcomp')); if (v('qdif')) qq = qq.eq('difficulty', v('qdif'));
     if (v('qtyp')) qq = qq.eq('question_type', v('qtyp')); if (v('qs')) qq = qq.ilike('question_text', '%' + v('qs') + '%');
     const u = v('quse'); if (u === '0') qq = qq.eq('use_n', 0); else if (u === 'avail') qq = qq.lt('use_n', REUSE_MAX); else if (u === 'full') qq = qq.eq('use_n', REUSE_MAX); else if (u === 'over') qq = qq.gt('use_n', REUSE_MAX);
@@ -1975,8 +1977,10 @@ function suggestFor(R, x, text) {
   const cats = R.categories.filter(c => c.subject_id === x.subject_id && !c.kerangka_stale), tops = cats.filter(c => !c.parent_id);
   const cand = [];
   tops.forEach(t => {
-    const ht = kwHits(text, kwTerms(t)); cand.push({ id: t.id, n: ht.n, hit: ht.hit });
-    cats.filter(c => c.parent_id === t.id).forEach(c => { const hc = kwHits(text, kwTerms(c)); if (hc.n) cand.push({ id: c.id, n: hc.n * 1.5 + ht.n, hit: [...hc.hit, ...ht.hit] }); });
+    const kids = cats.filter(c => c.parent_id === t.id), ht = kwHits(text, kwTerms(t));
+    const all = kids.length ? kwHits(text, [...new Set([t, ...kids].flatMap(kwTerms))]) : ht; /* kata kunci submateri otomatis berlaku juga untuk materi induknya */
+    cand.push({ id: t.id, n: all.n, hit: all.hit });
+    kids.forEach(c => { const hc = kwHits(text, kwTerms(c)); if (hc.n) cand.push({ id: c.id, n: hc.n * 1.5 + ht.n, hit: [...hc.hit, ...ht.hit] }); });
   });
   const comps = R.competencies.filter(k => k.subject_id === x.subject_id && !k.kerangka_stale).map(k => { const h = kwHits(text, kwTerms(k)); return { id: k.id, n: h.n, hit: h.hit }; });
   const pick = (list, curId) => { const best = Math.max(0, ...list.map(c => c.n)); if (!best) return { id: curId, hit: [], none: true };
@@ -2668,7 +2672,7 @@ async function pkgQuestions(R, p) {
     catSel.innerHTML = catOptions(R, subSel.value || null, p.category_id || '', 'Semua materi');
     const pick = async (random = false) => {
       let qq = sb.from('questions_usage').select('id,question_text,question_type,difficulty,stimulus_id,score_weight,use_n,use_latihan,use_tryout').eq('education_level', lvl()).eq('is_active', true);
-      if (subSel.value) qq = qq.eq('subject_id', subSel.value); if (catSel.value) qq = qq.eq('category_id', catSel.value);
+      if (subSel.value) qq = qq.eq('subject_id', subSel.value); if (catSel.value) qq = qq.in('category_id', catWithSubs(R, catSel.value));
       if ($('#ps_dif', m.el).value) qq = qq.eq('difficulty', $('#ps_dif', m.el).value); if ($('#ps_q', m.el).value) qq = qq.ilike('question_text', '%' + $('#ps_q', m.el).value + '%');
       const all = (await q(qq.order('created_at', { ascending: false }).limit(500))).filter(x => !cur.some(c => c.question_id === x.id));
       all.forEach(x => qcache[x.id] = { ...qcache[x.id], ...x });
