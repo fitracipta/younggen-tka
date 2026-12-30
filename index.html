@@ -365,7 +365,7 @@ body.protek.protek-tutup #app{filter:blur(18px)}
 @media print{body.protek *{visibility:hidden!important}body.protek::after{content:"Konten Young Gen Educator tidak dapat dicetak.";visibility:visible;position:fixed;top:40%;left:0;right:0;text-align:center;font:700 20px sans-serif}}
 
 /* Latihan per materi/kompetensi */
-.lat-card{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;transition:transform .12s,box-shadow .12s}
+.bab-card{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.lat-card{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;transition:transform .12s,box-shadow .12s}
 .lat-card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,128,.12)}
 .lat-ic{width:48px;height:48px;border-radius:14px;background:#eef0ff;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
 .lat-go{font-size:26px;color:var(--ink-3);font-weight:300}
@@ -982,7 +982,7 @@ async function leaderboardView(c, L) {
   const student = !isAdmin();
   const [subjects, pkgs] = await Promise.all([
     q(sb.from('subjects').select('id,name').eq('education_level', L).order('sort_order')),
-    student ? rpc('get_my_packages') : q(sb.from('exam_packages').select('id,title,kind').eq('education_level', L).neq('status', 'draft').order('created_at', { ascending: false }))]);
+    student ? rpc('get_my_packages') : q(sb.from('exam_packages').select('id,title,kind').eq('education_level', L).is('bab', null).neq('status', 'draft').order('created_at', { ascending: false }))]);
   let mode = sessionStorage.getItem('yge_lb_pkg') ? 'paket' : 'tryout';
   c.innerHTML = `<div class="alert info small">Peringkat memakai mode <b>LATEST</b>: yang dihitung adalah hasil valid <b>terbaru</b> setiap peserta pada paket terkait (bukan akumulasi). Mengerjakan ulang akan menggantikan hasil sebelumnya di leaderboard; seluruh riwayat tetap tersimpan.</div>
     <div class="tabs"><button data-m="tryout">🎯 Tryout</button><button data-m="latihan">✏️ Latihan</button><button data-m="mapel">📘 Per mapel</button><button data-m="paket">🧾 Per paket</button></div>
@@ -1308,6 +1308,7 @@ async function refs(L = lvl(), force = false) {
 function invalidateRefs() { Object.keys(REF).forEach(k => delete REF[k]); }
 /* Memilih materi = ikut mencakup semua submaterinya */
 function catWithSubs(R, id) { return [id, ...R.categories.filter(c => c.parent_id === id).map(c => c.id)]; }
+async function babList(L) { try { return await qAllRows(() => sb.from('questions').select('id,category_id,submateri').eq('education_level', L).eq('is_active', true).not('submateri', 'is', null).order('id')); } catch (e) { return []; } }
 function catOptions(R, subjectId, val, empty = '— pilih materi —') {
   const list = R.categories.filter(c => !subjectId || c.subject_id === subjectId);
   const tops = list.filter(c => !c.parent_id);
@@ -1823,6 +1824,7 @@ page('/admin/soal', async () => {
     <input class="input" id="qs" placeholder="Cari teks soal…" style="width:200px">
     <select class="input" id="qsub" style="width:160px">${opts(R.subjects, '', { empty: 'Semua mapel' })}</select>
     <select class="input" id="qcat" style="width:180px">${catOptions(R, null, '', 'Semua materi')}</select>
+    <select class="input" id="qbab" style="width:200px"><option value="">Semua bab</option></select>
     <select class="input" id="qcomp" style="width:180px">${opts(R.competencies, '', { empty: 'Semua kompetensi', label: k => (k.code ? k.code + ' · ' : '') + k.name })}</select>
     <select class="input" id="qdif" style="width:120px"><option value="">Kesulitan</option>${Object.entries(DIFF).filter(([k]) => k !== 'campuran').map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
     <select class="input" id="qtyp" style="width:150px"><option value="">Jenis soal</option>${Object.entries(QTYPE).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
@@ -1830,10 +1832,15 @@ page('/admin/soal', async () => {
     <div id="qdup"></div><div id="qover"></div>
     <div class="row between" style="margin-bottom:10px"><div class="small muted" id="qcnt"></div><div class="row"><button class="btn ai-btn" id="qai" title="Buat pembahasan langkah demi langkah dengan AI">✨ Pembahasan AI</button><button class="btn ghost" id="qair">📝 Tinjau AI <span class="pill" id="qairn" style="margin-left:4px">…</span></button><button class="btn ghost" id="qcls" title="Sesuaikan materi, submateri & kompetensi soal dengan menu Mapel & Kompetensi">🧭 Sesuaikan materi & kompetensi</button><button class="btn ghost" id="qpts">⚖️ Samakan poin</button><button class="btn ghost" id="qitem" title="Persentase benar & sebaran pilihan tiap soal dari pengerjaan peserta">📊 Analisis butir</button><button class="btn ghost" id="qim">⬆️ Import</button><button class="btn ghost" id="qex">⬇️ Ekspor</button><button class="btn" id="qnew">＋ Tambah soal</button></div></div>
     <div id="qw">${loadingHTML()}</div>`;
-  $('#qsub').onchange = () => { $('#qcat').innerHTML = catOptions(R, $('#qsub').value || null, '', 'Semua materi'); QF.page = 0; load(); };
+  $('#qsub').onchange = () => { $('#qcat').innerHTML = catOptions(R, $('#qsub').value || null, '', 'Semua materi'); drawBab(); QF.page = 0; load(); };
+  let BAB = [];
+  const drawBab = () => { const cat = $('#qcat').value, ids = cat ? catWithSubs(R, cat) : null, cur = $('#qbab').value, sub = $('#qsub').value;
+    const n = {}; BAB.filter(b => (!ids || ids.includes(b.category_id)) && (!sub || R.C[b.category_id]?.subject_id === sub)).forEach(b => n[b.submateri] = (n[b.submateri] || 0) + 1);
+    const names = Object.keys(n).sort((a, b) => a.localeCompare(b, 'id')); $('#qbab').innerHTML = `<option value="">Semua bab</option>` + names.map(x => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(x)} (${n[x]})</option>`).join(''); };
+  $('#qcat').addEventListener('change', drawBab); babList(L).then(b => { BAB = b; if ($('#qbab') && $('#qcat')) drawBab(); });
   const filters = qq => {
     const v = id => $('#' + id).value;
-    if (v('qsub')) qq = qq.eq('subject_id', v('qsub')); if (v('qcat')) qq = qq.in('category_id', catWithSubs(R, v('qcat')));
+    if (v('qsub')) qq = qq.eq('subject_id', v('qsub')); if (v('qcat')) qq = qq.in('category_id', catWithSubs(R, v('qcat'))); if (v('qbab')) qq = qq.eq('submateri', v('qbab'));
     if (v('qcomp')) qq = qq.eq('competency_id', v('qcomp')); if (v('qdif')) qq = qq.eq('difficulty', v('qdif'));
     if (v('qtyp')) qq = qq.eq('question_type', v('qtyp')); if (v('qs')) qq = qq.ilike('question_text', '%' + v('qs') + '%');
     const u = v('quse'); if (u === '0') qq = qq.eq('use_n', 0); else if (u === 'avail') qq = qq.lt('use_n', REUSE_MAX); else if (u === 'full') qq = qq.eq('use_n', REUSE_MAX); else if (u === 'over') qq = qq.gt('use_n', REUSE_MAX);
@@ -1850,14 +1857,14 @@ page('/admin/soal', async () => {
   const load = async () => {
     $('#qw').innerHTML = loadingHTML();
     try {
-      const { data, count, error } = await filters(sb.from('questions_usage').select('id,subject_id,category_id,competency_id,stimulus_id,question_type,question_text,difficulty,score_weight,is_active,created_at,use_n,use_latihan,use_tryout', { count: 'exact' }))
+      const { data, count, error } = await filters(sb.from('questions_usage').select('id,subject_id,category_id,competency_id,stimulus_id,question_type,question_text,difficulty,score_weight,is_active,created_at,submateri,use_n,use_latihan,use_tryout', { count: 'exact' }))
         .order('created_at', { ascending: false }).range(QF.page * QF.size, QF.page * QF.size + QF.size - 1);
       if (error) throw error;
       $('#qcnt').textContent = `${count} soal`;
       const pages = Math.ceil(count / QF.size);
       $('#qw').innerHTML = data.length ? `<div class="tbl-wrap"><table class="tbl"><tr><th style="width:45%">Soal</th><th>Mapel / Materi</th><th>Jenis</th><th>Kesulitan</th><th class="num">Bobot</th><th title="Jumlah paket latihan + tryout yang memakai soal ini">Dipakai</th><th></th></tr>
         ${data.map(x => `<tr><td>${esc(x.question_text.slice(0, 140))}${x.question_text.length > 140 ? '…' : ''}${x.stimulus_id ? `<div class="tiny muted">📄 ${esc(R.ST[x.stimulus_id]?.title || 'stimulus')}</div>` : ''}${x.is_active ? '' : ' <span class="pill gray">nonaktif</span>'} <span class="pill warn" data-duprow="${x.id}" ${DUP_IDS.has(x.id) ? '' : 'style="display:none"'} title="Ada soal lain yang isinya sama">⚠️ double</span></td>
-        <td class="small">${esc(R.S[x.subject_id]?.name || '')}<div class="muted">${esc(R.catLabel(R.C[x.category_id]))}</div>${x.competency_id ? `<div class="tiny muted">${esc(R.K[x.competency_id]?.name || '')}</div>` : ''}</td>
+        <td class="small">${esc(R.S[x.subject_id]?.name || '')}<div class="muted">${esc(R.catLabel(R.C[x.category_id]))}</div>${x.submateri ? `<div class="tiny" style="color:var(--navy);font-weight:600">📖 ${esc(x.submateri)}</div>` : ''}${x.competency_id ? `<div class="tiny muted">${esc(R.K[x.competency_id]?.name || '')}</div>` : ''}</td>
         <td><span class="pill">${QTYPE[x.question_type]}</span></td><td>${DIFF[x.difficulty]}</td><td class="num">${fmtNum(x.score_weight)}</td><td>${usePill(x)}</td>
         <td style="white-space:nowrap"><button class="btn sm ghost" data-pv="${x.id}">Lihat</button> <button class="btn sm ghost" data-ed="${x.id}">Edit</button> <button class="btn sm ghost" data-dp="${x.id}" title="Duplikat">⧉</button> <button class="btn sm ghost" data-dl="${x.id}" title="Hapus">🗑</button></td></tr>`).join('')}</table></div>
         <div class="row" style="justify-content:center;margin-top:12px">${QF.page > 0 ? '<button class="btn sm ghost" id="pp">‹ Sebelumnya</button>' : ''}<span class="small muted">Halaman ${QF.page + 1} / ${Math.max(1, pages)}</span>${QF.page + 1 < pages ? '<button class="btn sm ghost" id="pn">Berikutnya ›</button>' : ''}</div>`
@@ -1870,7 +1877,7 @@ page('/admin/soal', async () => {
       $$('[data-dl]').forEach(b => b.onclick = async () => { if (!await confirmBox('Hapus soal ini? Soal juga akan terhapus dari paket yang memakainya. Untuk menyimpan riwayat nilai, sebaiknya nonaktifkan saja (Edit → Aktif).', { danger: true, ok: 'Hapus permanen' })) return; try { await q(sb.from('questions').delete().eq('id', b.dataset.dl)); toast('Soal dihapus', 'ok'); refresh(); } catch (e) { toast(errMsg(e), 'bad'); } });
     } catch (e) { $('#qw').innerHTML = errorHTML(e); }
   };
-  ['qcat', 'qcomp', 'qdif', 'qtyp', 'quse'].forEach(id => $('#' + id).onchange = () => { QF.page = 0; load(); });
+  ['qcat', 'qbab', 'qcomp', 'qdif', 'qtyp', 'quse'].forEach(id => $('#' + id).onchange = () => { QF.page = 0; load(); });
   $('#qs').oninput = debounce(() => { QF.page = 0; load(); }, 350);
   $('#qnew').onclick = () => questionEditor(R, { subject_id: $('#qsub').value || R.subjects[0]?.id, category_id: $('#qcat').value || null, question_type: 'pg', difficulty: 'sedang', score_weight: 1, is_active: true, scoring_mode: 'all_or_nothing' }, refresh);
   const cols = ['subject_id', 'category_id', 'competency_id', 'stimulus_id', 'stimulus_order', 'question_type', 'question_text', 'image_url', 'options', 'answer_key', 'scoring_mode', 'explanation', 'difficulty', 'score_weight', 'is_active'];
@@ -2130,7 +2137,7 @@ function questionEditor(R, x, done) {
   initFromX();
   const m = modal({ title: isNew ? 'Tambah soal' : 'Edit soal', wide: true, body: `<div id="qmsg"></div>
     <div class="grid g3"><div class="field"><label class="f">Mata pelajaran *</label><select class="input" id="e_sub">${opts(R.subjects, x.subject_id)}</select></div>
-      <div class="field"><label class="f">Materi / submateri</label><select class="input" id="e_cat"></select></div>
+      <div class="field"><label class="f">Materi / submateri</label><select class="input" id="e_cat"></select><div style="margin-top:6px"><input class="input" id="e_bab" list="e_babs" maxlength="80" placeholder="Bab, mis. KPK dan FPB (opsional)" value="${esc(x.submateri || '')}"><datalist id="e_babs"></datalist></div><div class="hint">Bab menentukan soal ini muncul di mana pada menu “Belajar per bab”. Pilih bab yang sudah ada agar tidak terpisah.</div></div>
       <div class="field"><label class="f">Kompetensi</label><select class="input" id="e_comp"></select></div></div>
     <div class="grid g3"><div class="field"><label class="f">Jenis soal *</label><select class="input" id="e_type">${Object.entries(QTYPE).map(([k, v]) => `<option value="${k}" ${k === type ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
       <div class="field"><label class="f">Tingkat kesulitan</label><select class="input" id="e_dif">${['mudah', 'sedang', 'sulit'].map(k => `<option value="${k}" ${k === x.difficulty ? 'selected' : ''}>${DIFF[k]}</option>`).join('')}</select></div>
@@ -2179,6 +2186,7 @@ function questionEditor(R, x, done) {
   };
   $('#e_stq', el).oninput = debounce(drawStim, 150);
   $('#e_st', el).onchange = () => { x.stimulus_id = $('#e_st', el).value || null; stimPrev(); };
+  babList(lvl()).then(bl => { const db = () => { const cat = $('#e_cat', el).value, ids = cat ? catWithSubs(R, cat) : null; $('#e_babs', el).innerHTML = [...new Set(bl.filter(b => !ids || ids.includes(b.category_id)).map(b => b.submateri))].sort().map(b => `<option value="${esc(b)}">`).join(''); }; $('#e_cat', el).addEventListener('change', db); db(); });
   $('#e_sub', el).onchange = () => { x.category_id = null; x.competency_id = null; x.stimulus_id = null; refreshSub(); };
   refreshSub();
   const L = 'ABCDEFGHIJ';
@@ -2209,7 +2217,7 @@ function questionEditor(R, x, done) {
   drawBody();
   const collect = () => {
     if (type === 'jodoh') extraRight = ($('#e_extra', el)?.value || '').split('\n').map(s => s.trim()).filter(Boolean);
-    const out = { subject_id: $('#e_sub', el).value, category_id: $('#e_cat', el).value || null, competency_id: $('#e_comp', el).value || null, stimulus_id: $('#e_st', el).value || null,
+    const out = { subject_id: $('#e_sub', el).value, category_id: $('#e_cat', el).value || null, submateri: $('#e_bab', el).value.trim() || null, competency_id: $('#e_comp', el).value || null, stimulus_id: $('#e_st', el).value || null,
       stimulus_order: Number($('#e_so', el).value || 0), question_type: type, question_text: $('#e_text', el).value.trim(), image_url: $('#e_img', el).value.trim() || null,
       difficulty: $('#e_dif', el).value, score_weight: Number($('#e_w', el).value || 1), explanation: $('#e_exp', el).value.trim() || null, is_active: $('#e_act', el).checked,
       scoring_mode: $('#e_mode', el)?.value || 'all_or_nothing' };
@@ -2543,7 +2551,7 @@ const pkTitleCmp = (a, b) => { const ta = String(a.title || '').replace(/\s+[IVX
 page('/admin/paket', async () => {
   const c = adminShell('/admin/paket', 'Latihan & Tryout ' + lvl());
   const L = lvl(); const R = await refs(L, true);
-  const [pk, pq, res] = await Promise.all([q(sb.from('exam_packages').select('*').eq('education_level', L).order('created_at', { ascending: false })), qAllRows(() => sb.from('exam_package_questions').select('package_id,question_id').eq('education_level', L).order('package_id').order('question_id')), qAllRows(() => sb.from('exam_results').select('id,package_id').eq('education_level', L).order('id'))]);
+  const [pk, pq, res] = await Promise.all([q(sb.from('exam_packages').select('*').eq('education_level', L).is('bab', null).order('created_at', { ascending: false })), qAllRows(() => sb.from('exam_package_questions').select('package_id,question_id').eq('education_level', L).order('package_id').order('question_id')), qAllRows(() => sb.from('exam_results').select('id,package_id').eq('education_level', L).order('id'))]);
   const qc = {}, rc = {}; pq.forEach(x => qc[x.package_id] = (qc[x.package_id] || 0) + 1); res.forEach(x => rc[x.package_id] = (rc[x.package_id] || 0) + 1);
   let tab = sessionStorage.getItem('yge_pk_tab') || 'latihan';
   let srt = { key: 'mapel', dir: 1 }; try { srt = JSON.parse(sessionStorage.getItem('yge_pk_sort')) || srt; } catch (e) {}
@@ -3126,7 +3134,7 @@ function srShareText(s, items) {
   return `🎯 *TRYOUT TKA GRATIS ${s.education_level === 'SMP' ? 'SMP/MTs' : 'SD/MI'}* — ${s.title}\n\nKursi terbatas hanya *${s.max_participants} peserta*! Daftar sekali, langsung dapat jadwal:\n\n${items.map((it, i) => `📌 ${it.label || 'Hari ' + (i + 1)}: *${it.subject || it.title}*\n   ${wibDay(it.starts_at)}, ${wibTime(it.starts_at)}–${wibTime(it.ends_at)} WIB`).join('\n')}\n\n✅ Tanpa buat akun, cukup nama & nomor WA\n📊 Nilai, peringkat & pembahasan langsung keluar\n\n👉 Daftar di sini: ${srLink(s)}\n\nAjak teman-temanmu juga, ya! 💪\n— Young Gen Educator`;
 }
 async function srEdit(L, s, items, done) {
-  const pk = await q(sb.from('exam_packages').select('id,title,kind,status,subject_id,duration_minutes').eq('education_level', L).order('kind', { ascending: false }).order('title'));
+  const pk = await q(sb.from('exam_packages').select('id,title,kind,status,subject_id,duration_minutes').eq('education_level', L).is('bab', null).order('kind', { ascending: false }).order('title'));
   const subj = Object.fromEntries((await q(sb.from('subjects').select('id,name').eq('education_level', L))).map(x => [x.id, x.name]));
   let rows = items.length ? items.map(i => ({ ...i })) : [{ label: 'Hari 1' }, { label: 'Hari 2' }];
   const pkOpts = sel => `<option value="">— pilih paket —</option>` + pk.map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc((p.kind === 'tryout' ? '🎯 ' : '✏️ ') + p.title + (p.subject_id ? ' · ' + (subj[p.subject_id] || '') : '') + (p.status !== 'published' ? ' (' + p.status + ')' : ''))}</option>`).join('');
@@ -3409,8 +3417,30 @@ const GROUP_ICON = { 'Bilangan': '🔢', 'Aljabar': '🧮', 'Geometri dan Penguk
 const GROUP_ORDER = ['Bilangan', 'Aljabar', 'Geometri dan Pengukuran', 'Data', 'Data dan Peluang', 'Pemahaman Tekstual', 'Pemahaman Inferensial', 'Evaluasi dan Apresiasi'];
 const grpIdx = n => { const i = GROUP_ORDER.indexOf(n); return i < 0 ? 99 : i; };
 const SUBJ_ORDER = s => s === 'Matematika' ? 0 : s === 'Bahasa Indonesia' ? 1 : 2;
+async function startBab(bab, open) {
+  try {
+    if (!open && !await confirmBox(`<b>${esc(bab)}</b><br><br>📋 Paling banyak 10 soal dari bab ini · ⏱️ tanpa batas waktu<br><br>Soal yang belum pernah kamu kerjakan muncul lebih dulu, lalu soal yang masih salah.`, { ok: '▶ Mulai', title: 'Latihan bab ini?' })) return;
+    go('#/app/ujian/' + (open || await rpc('start_bab', { p_bab: bab })));
+  } catch (e) { toast(errMsg(e), 'bad'); }
+}
+async function babPage(c) {
+  const list = await rpc('get_my_bab');
+  const head = '<div class="row" style="margin-bottom:12px"><a class="btn ghost sm" href="#/app/latihan">‹ Semua latihan</a></div>';
+  if (!list.length) { c.innerHTML = head + emptyHTML('Belum ada bab yang tersedia.', '📖'); return; }
+  const els = [...new Set(list.map(b => b.elemen))];
+  c.innerHTML = head + `<div class="card lat-head"><div class="lat-ic">📖</div><div class="grow"><div class="small muted">Matematika · sesuai kerangka TKA</div><h2 style="margin:2px 0 6px">Belajar per bab</h2><div class="small">Pilih bab yang mau kamu latih. Sekali latihan paling banyak 10 soal, tanpa batas waktu.</div></div></div>
+    <input class="input" id="babq" placeholder="🔎 Cari bab, mis. KPK" style="margin:14px 0 4px"><div id="babw"></div>`;
+  const draw = () => {
+    const k = $('#babq').value.trim().toLowerCase(), hit = list.filter(b => !k || (b.bab + ' ' + b.sub + ' ' + b.elemen).toLowerCase().includes(k));
+    $('#babw').innerHTML = !hit.length ? emptyHTML('Bab tidak ditemukan. Coba kata lain.', '🔎') : els.filter(e => hit.some(b => b.elemen === e)).map(e => `<h3 style="margin:18px 0 4px">${GROUP_ICON[e] || '✏️'} ${esc(e)}</h3>` +
+      [...new Set(hit.filter(b => b.elemen === e).map(b => b.sub))].map(s => `<div class="small muted" style="margin:8px 0">${esc(s)}</div><div class="grid g3">${hit.filter(b => b.elemen === e && b.sub === s).map(b => `<button type="button" class="card lat-card bab-card" data-bab="${list.indexOf(b)}"><div class="grow"><b>${esc(b.bab)}</b><div class="small muted">${b.soal} soal${b.dikerjakan ? ` · ${b.dikerjakan} sudah dikerjakan · ${fmtNum(b.akurasi)}% benar` : ''}</div><div class="ib-bar" style="margin-top:8px"><i style="width:${Math.round(b.dikerjakan / b.soal * 100)}%"></i></div>${b.open ? '<div class="tiny" style="margin-top:4px;font-weight:700">⏳ Lanjutkan yang tadi</div>' : ''}</div><span class="lat-go">›</span></button>`).join('')}</div>`).join('')).join('');
+    $$('[data-bab]').forEach(x => x.onclick = () => { const b = list[x.dataset.bab]; startBab(b.bab, b.open); });
+  };
+  $('#babq').oninput = debounce(draw, 120); draw();
+}
 async function latihanPage(args) {
-  const c = stuShell('/app/latihan', KIND.latihan);
+  const c = stuShell('/app/latihan', args[0] === 'bab' ? 'Belajar per bab' : KIND.latihan);
+  if (args[0] === 'bab') return babPage(c);
   const [list, bps] = await Promise.all([rpc('get_my_packages', { p_kind: 'latihan' }), q(sb.from('blueprints').select('id,package_id').not('package_id', 'is', null)).catch(() => [])]);
   const bpByPkg = Object.fromEntries(bps.map(b => [b.package_id, b.id]));
   if (!list.length) { c.innerHTML = emptyHTML('Belum ada paket latihan yang tersedia untukmu.', '🧾'); return; }
@@ -3430,6 +3460,7 @@ async function latihanPage(args) {
   }
   const subjs = [...new Set(G.map(g => g.subj))];
   c.innerHTML = subjs.map(sj => `<h3 style="margin:6px 0 10px">${sj === 'Matematika' ? '🧮' : sj === 'Bahasa Indonesia' ? '📚' : '✏️'} ${esc(sj)} <span class="small muted" style="font-weight:500">· per ${sj === 'Bahasa Indonesia' ? 'kompetensi' : 'materi'}</span></h3>
+    ${sj === 'Matematika' ? `<a class="card lat-card" href="#/app/latihan/bab" style="margin-bottom:12px;border:2px solid var(--navy)"><div class="lat-ic">📖</div><div class="grow"><b>Belajar per bab</b><div class="small muted">Pilih sendiri babnya, misalnya ${isSD() ? 'KPK dan FPB, pecahan, atau volume' : 'SPLDV, Pythagoras, atau peluang'}</div></div><span class="lat-go">›</span></a>` : ''}
     <div class="grid g3" style="margin-bottom:22px">${G.filter(g => g.subj === sj).map(g => {
       const done = g.items.filter(p => p.my_attempts > 0), best = done.map(p => Number(p.best_score)).filter(x => !isNaN(x));
       const avg = best.length ? Math.round(best.reduce((a, b) => a + b, 0) / best.length) : null;
@@ -3861,7 +3892,7 @@ async function studentRefs() {
 page('/admin/kisi', async (args) => {
   const c = adminShell('/admin/kisi', 'Kisi-kisi Soal ' + lvl());
   const L = lvl(); const R = await refs(L, true);
-  const pk = await q(sb.from('exam_packages').select('id,title,kind,subject_id').eq('education_level', L).order('created_at', { ascending: false }));
+  const pk = await q(sb.from('exam_packages').select('id,title,kind,subject_id').eq('education_level', L).is('bab', null).order('created_at', { ascending: false }));
   const P = Object.fromEntries(pk.map(p => [p.id, p]));
   if (args[0]) return bpEditor(c, L, R, pk, P, args[0]);
   const atab = sessionStorage.getItem('yge_akisi_tab') || 'kerangka';
