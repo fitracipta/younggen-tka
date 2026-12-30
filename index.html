@@ -3385,6 +3385,7 @@ function pkgCards(list, bpByPkg = {}, opt = {}) {
 async function pkgPage(kind) {
   const c = stuShell('/app/' + kind, KIND[kind]);
   const [list, bps] = await Promise.all([rpc('get_my_packages', { p_kind: kind }), q(sb.from('blueprints').select('id,package_id').not('package_id', 'is', null)).catch(() => [])]);
+  if (kind === 'tryout') list.sort((a, b) => romanVal(a.title) - romanVal(b.title) || SUBJ_ORDER(a.subject) - SUBJ_ORDER(b.subject)); /* Jilid I dulu */
   const bpByPkg = Object.fromEntries(bps.map(b => [b.package_id, b.id]));
   const subs = [...new Set(list.map(p => p.subject).filter(Boolean))];
   c.innerHTML = `${kind === 'tryout' ? '<div class="alert info small">Tryout adalah simulasi latihan. Nilainya adalah skor internal aplikasi, bukan nilai resmi TKA.</div>' : ''}
