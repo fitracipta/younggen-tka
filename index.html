@@ -376,6 +376,9 @@ body.protek.protek-tutup #app{filter:blur(18px)}
 .btn.gold{background:#ffc21a;color:#0b0b2e}.btn.gold:hover{background:#ffd050}.sh .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}.sh .btn.ghost:hover{background:rgba(255,255,255,.12)}
 .sj{display:flex;flex-direction:column;gap:10px;color:inherit}.sj .n{font-size:1.5rem;font-weight:800;color:var(--navy);line-height:1.1;text-align:right}
 .pkg .btn{margin-top:auto}.once{background:var(--gold-bg);border-radius:10px;padding:9px 12px;font-size:.84rem;line-height:1.45;color:#5c3d00}
+.pk-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.pk-row .grow{min-width:0}
+.pk-row .bar{margin-top:6px}.pk-row .bar>i.g{background:var(--ok)}.pk-row .bar>i.y{background:#ffc21a}.pk-row .bar>i.r{background:var(--bad)}
+.pk-sum{border-radius:12px;padding:11px 13px;font-size:.92rem;line-height:1.5;margin-bottom:8px}.pk-sum.ok{background:var(--ok-bg)}.pk-sum.wk{background:var(--gold-bg)}
 .bnav{display:none}
 @media(max-width:900px){
   .bnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
@@ -3609,6 +3612,25 @@ function runExam(d, api) {
 
 
 /* ---------- HASIL ---------- */
+/* Peta kemampuan satu pengerjaan: dikelompokkan per materi / kompetensi dari jawaban di paket ini */
+function abilityMap(rv) {
+  const Q = rv.questions; if (!Q || !Q.length) return '';
+  const group = key => { const g = {}; Q.forEach(x => { if (!x[key]) return; const o = g[x[key]] = g[x[key]] || { name: x[key], n: 0, ok: 0, f: 0 }; o.n++; o.f += Number(x.fraction || 0); if (x.is_correct === true) o.ok++; });
+    return Object.values(g).map(o => ({ ...o, acc: Math.round(o.f / o.n * 100) })).sort((a, b) => a.acc - b.acc || b.n - a.n); };
+  const cat = group('category'), com = group('competency'), parts = [];
+  if (cat.length > 1) parts.push(['Per materi', cat]);
+  if (com.length > 1) parts.push(['Per kompetensi', com]);
+  if (!parts.length) { const one = cat.length ? cat : com; if (!one.length) return ''; parts.push([cat.length ? 'Materi' : 'Kompetensi', one]); }
+  const main = parts[0][1].filter(o => o.n >= 3), good = main.filter(o => o.acc >= 70).reverse(), weak = main.filter(o => o.acc < 70);
+  const nm = l => l.slice(0, 2).map(o => `<b>${esc(o.name)}</b>`).join(' serta ');
+  const link = o => { const i = GROUP_ORDER.indexOf(o.name); return i < 0 ? '' : '#/app/latihan/' + encodeURIComponent(((i < 5 ? 'Matematika' : 'Bahasa Indonesia') + '|' + o.name).toLowerCase()); };
+  const row = o => { const c = o.acc >= 70 ? ['g', 'ok', '✓ Sudah baik'] : o.acc >= 55 ? ['y', 'gold', '! Perlu dilatih'] : ['r', 'bad', '✗ Perlu diulang'], l = o.acc < 70 && link(o);
+    return `<div class="pk-row"><div class="grow"><div class="row between" style="gap:4px 10px"><b>${esc(o.name)}</b><span class="pill ${c[1]}">${c[2]}</span></div><div class="bar"><i class="${c[0]}" style="width:${Math.max(3, o.acc)}%"></i></div><div class="tiny muted" style="margin-top:4px">${o.ok} dari ${o.n} soal benar · ${o.acc}%</div></div>${l ? `<a class="btn sm" href="${l}">Latih</a>` : ''}</div>`; };
+  return `<section class="card" style="margin-top:16px"><h2 style="margin:0 0 10px">🧭 Peta kemampuan</h2>
+    ${good.length ? `<div class="pk-sum ok">👍 Kamu sudah baik di ${nm(good)}.</div>` : ''}${weak.length ? `<div class="pk-sum wk">💪 Latih lagi ${nm(weak)}, ya.</div>` : main.length ? '<div class="pk-sum ok">🎉 Semua bagian di paket ini sudah baik. Lanjut ke paket berikutnya!</div>' : ''}
+    ${parts.map(([t, l]) => `<h3 style="margin:14px 0 4px;font-size:1rem">${t}</h3>${l.map(row).join('')}`).join('')}
+    <div class="tiny muted" style="margin-top:8px">Dihitung dari paket ini saja. Perkembangan lengkapmu ada di menu Analisis Kemampuan.</div></section>`;
+}
 page('/app/hasil', async ([attemptId]) => {
   window.onbeforeunload = null;
   const c = stuShell('/app/riwayat', 'Hasil Pengerjaan');
@@ -3621,7 +3643,8 @@ page('/app/hasil', async ([attemptId]) => {
     ${!r.is_valid ? '<div class="alert warn" style="margin-top:14px">Terlalu sedikit soal yang dijawab, sehingga hasil ini tidak dihitung untuk XP, streak, dan leaderboard.</div>' : ''}
     ${fresh.length ? `<div class="card" style="margin-top:14px"><h3>🎉 Badge baru!</h3><div class="badge-grid">${fresh.map(b => `<div class="bdg"><div class="e">${esc(b.icon)}</div><b>${esc(b.name)}</b></div>`).join('')}</div></div>` : ''}
     <div class="row" style="margin:16px 0"><a class="btn" href="#/app/analisis">🧠 Lihat analisis</a><a class="btn ghost" href="#/app/${rv.package.kind}">Paket lain</a><button class="btn ghost" id="lbb">🏆 Peringkat paket ini</button></div>
-    <h2>Pembahasan</h2>${reviewHTML(rv)}`;
+    ${abilityMap(rv)}
+    <h2 style="margin-top:20px">Pembahasan</h2>${reviewHTML(rv)}`;
   $('#lbb').onclick = () => { sessionStorage.setItem('yge_lb_pkg', rv.package.id); go('#/app/leaderboard'); };
 });
 
