@@ -135,7 +135,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.88rem}
 .lvl-tag{font-weight:800;color:#fff;background:var(--navy);padding:4px 10px;border-radius:8px;font-size:.8rem}
 @media(max-width:900px){
   .shell{grid-template-columns:1fr}
-  .side{position:fixed;left:0;top:0;bottom:0;width:270px;z-index:60;transform:translateX(-100%);transition:.2s}
+  .side{position:fixed;left:0;top:0;bottom:0;height:auto;width:270px;z-index:60;transform:translateX(-100%);transition:.2s}
   .side.open{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,30,.4)}
   .menu-btn{display:inline-flex}
   .content{padding:16px}
@@ -731,7 +731,16 @@ function startSessionWatch() {
   SESSION_TIMER = setInterval(check, 60000);
   if (!window.__ygeVis) { window.__ygeVis = true; document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me?.role === 'user') check(); }); }
 }
-async function logout() { protek(false); clearInterval(SESSION_TIMER); S.loginNote = null; killCharts(); await sb.auth.signOut(); S.me = null; localStorage.removeItem('yge_mode'); location.hash = '#/login'; route(); }
+/* Keluar harus selalu berhasil: server diberi tahu paling lama 2,5 detik, lalu sesi di perangkat ini dihapus walau sinyal putus */
+let KELUAR = false;
+async function logout(btn) {
+  if (KELUAR) return; KELUAR = true;
+  if (btn) { btn.disabled = true; btn.textContent = 'Sedang keluar…'; }
+  clearInterval(SESSION_TIMER);
+  try { await Promise.race([sb.auth.signOut(), new Promise(r => setTimeout(r, 2500))]); } catch (e) { }
+  try { Object.keys(localStorage).filter(k => /^sb-.*-auth-token/.test(k)).forEach(k => localStorage.removeItem(k)); localStorage.removeItem('yge_mode'); } catch (e) { }
+  history.replaceState(null, '', location.pathname + '#/login'); location.reload();
+}
 
 /* ---------- Proteksi tangkapan layar ----------
    Aktif untuk peserta (role user) dan halaman tryout publik. Admin tidak terkena.
@@ -941,7 +950,7 @@ async function submitPassword(id) {
 function renderForceChange() {
   app().innerHTML = `<div class="login"><div class="hero"><img src="${LOGO_FULL}" alt="Young Gen Educator"></div><div class="panel"><form id="pf" style="max-width:400px;width:100%" onsubmit="return false">
     <h1>Ganti Password</h1><p class="muted">Demi keamanan, ganti password awal sebelum melanjutkan.</p><div id="pmsg"></div>${passwordForm('fp')}
-    <button class="btn block" id="pb" type="button">Simpan password baru</button><div style="text-align:center;margin-top:12px"><button type="button" class="btn link" onclick="logout()">Keluar</button></div></form></div></div>`;
+    <button class="btn block" id="pb" type="button">Simpan password baru</button><div style="text-align:center;margin-top:12px"><button type="button" class="btn link" onclick="logout(this)">Keluar</button></div></form></div></div>`;
   $('#pb').onclick = async () => {
     try { await busy($('#pb'), () => submitPassword('fp')); S.me.must_change_password = false; toast('Password berhasil diganti', 'ok'); route(); }
     catch (err) { $('#pmsg').innerHTML = `<div class="alert bad">${esc(errMsg(err))}</div>`; }
@@ -965,7 +974,7 @@ function shell(active, title, nav, { right = '' } = {}) {
     <aside class="side" id="side"><div class="brand"><img src="${LOGO_ICON}" alt=""><div><b>YOUNG-GEN<br>EDUCATOR</b><span>${isAdmin() ? ROLE[S.me.role].toUpperCase() : LVLNAME[S.me.education_level].toUpperCase()}</span></div></div>
       <nav>${nav.map(n => n.sec ? `<div class="sec">${esc(n.sec)}</div>` : `<a href="#${n.href}" class="${active === n.href ? 'on' : ''}"><span class="i">${n.icon}</span>${esc(n.label)}</a>`).join('')}</nav>
       <div class="foot"><div style="font-weight:700">${esc(S.me.full_name)}</div><div style="opacity:.7">@${esc(S.me.username)}</div>${!isAdmin() && S.me.expires_at ? `<div class="tiny" style="opacity:.75;margin-top:2px">Akun kadaluarsa: ${fmtDay(S.me.expires_at)}</div>` : ''}
-      <div class="row" style="margin-top:8px"><button class="btn sm ghost" onclick="openChangePassword()">Ubah password</button><button class="btn sm ghost" onclick="logout()">Keluar</button></div></div></aside>
+      <div class="row" style="margin-top:8px"><button class="btn sm ghost" onclick="openChangePassword()">Ubah password</button><button class="btn sm ghost" onclick="logout(this)">Keluar</button></div></div></aside>
     <div class="main"><header class="topbar"><button class="iconbtn menu-btn" onclick="document.getElementById('side').classList.toggle('open')" aria-label="Menu">☰</button>
       <div class="title grow">${esc(title)}</div>${right}${lvlCtl}</header>
       ${!isAdmin() && S.me.expires_at && daysUntil(S.me.expires_at) <= 14 ? `<div class="alert warn" style="margin:12px 24px 0">⏳ Masa aktif akunmu berakhir <b>${fmtDay(S.me.expires_at)}</b> (${daysUntil(S.me.expires_at)} hari lagi). Hubungi admin untuk memperpanjang.</div>` : ''}
